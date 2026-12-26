@@ -2,6 +2,8 @@
 
 A base upkeep mod for the Steam game **Icarus** that lists nearby hungry animals, empty troughs, crops ready to harvest and stopped drills, built as a client-side [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod. Press F2 to see what needs attention.
 
+**For players who love Icarus but can't play it every day.** These mods don't play the game for you. They get you back into it faster. This one helps you **pick up where you left off**: it shows what needs you, and the work stays yours.
+
 - **Tames:** low on food, water or health.
 - **Troughs and pet bowls:** empty, or a powered trough without power.
 - **Crop plots:** ready to harvest, withered, or dry soil.
