@@ -1,6 +1,6 @@
 # Icarus Upkeep Board
 
-A client-side upkeep board for the Steam game **Icarus**, built as a [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod. Press F2 to see which nearby animals, troughs, crops and drills need attention.
+A base upkeep mod for the Steam game **Icarus** that lists nearby hungry animals, empty troughs, crops ready to harvest and stopped drills, built as a client-side [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod. Press F2 to see what needs attention.
 
 - **Tames:** low on food, water or health.
 - **Troughs and pet bowls:** empty, or a powered trough without power.
