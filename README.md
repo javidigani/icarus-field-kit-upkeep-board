@@ -1,0 +1,117 @@
+# Icarus Upkeep Board
+
+A client-side upkeep board for the Steam game **Icarus**, built as a [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod. Press F2 to see which nearby animals, troughs, crops and drills need attention.
+
+- **Tames:** low on food, water or health.
+- **Troughs and pet bowls:** empty, or a powered trough without power.
+- **Crop plots:** ready to harvest, withered, or dry soil.
+- **Drills, extractors and ice borers:** stopped, with the reason when the game shares it.
+- Checks only things within 100 m of you, never the whole map.
+- Hides itself while a menu is open.
+
+It only reads game state. It does not change any game file or save data. It works on its own and needs no other mod except UE4SS.
+
+## Install with an AI agent
+
+If you use an AI coding agent that can work with files on your PC (for example Claude Code), paste this prompt into it:
+
+```text
+Install the Icarus upkeep board mod from https://github.com/javidigani/icarus-upkeep-board
+on this Windows PC, following the "Manual install" steps in its README.
+
+1. Find my Icarus install through Steam (check every Steam library folder listed in
+   steamapps\libraryfolders.vdf). The target folder is
+   <library>\steamapps\common\Icarus\Icarus\Binaries\Win64.
+2. If UE4SS is not already there (no dwmapi.dll and ue4ss folder in Win64), download the
+   stable UE4SS v4.0.0 zip (UE4SS_v4.0.0.zip, not the zDEV one) from
+   https://github.com/UE4SS-RE/RE-UE4SS/releases and extract dwmapi.dll and the ue4ss
+   folder into Win64.
+3. Copy the IcarusUpkeepBoard folder from the repository into Win64\ue4ss\Mods\, keeping
+   its enabled.txt file. If the mod is already installed, replace its files, but ask me
+   first whether to keep my settings in Scripts\config.lua.
+4. Apart from that, only add new files. Don't change, move or delete any existing game
+   file, and don't touch my save data.
+5. Before each step, tell me what you will download or copy and where, and wait for my OK.
+   At the end, list every file you added so I can remove them later.
+```
+
+Then start Icarus and load into a prospect. Check the agent's steps before you approve them, as you would with any download.
+
+## Manual install
+
+No mod manager is needed (no Vortex, no Icarus Mod Manager). You only copy UE4SS and this mod folder into the game's `Win64` folder by hand.
+
+1. Download the **stable UE4SS v4.0.0** release (the `UE4SS_v4.0.0` zip, not the `zDEV` one) from
+   https://github.com/UE4SS-RE/RE-UE4SS/releases
+2. Extract `dwmapi.dll` and the `ue4ss` folder into
+   `<Steam library>\steamapps\common\Icarus\Icarus\Binaries\Win64`.
+   These are new files; no existing game file is changed. Skip steps 1 and 2 if you already have UE4SS.
+3. Copy the `IcarusUpkeepBoard` folder from this repository into
+   `...\Win64\ue4ss\Mods\`, so you end up with `...\Win64\ue4ss\Mods\IcarusUpkeepBoard\Scripts\main.lua`.
+   The `enabled.txt` file inside it turns the mod on.
+4. Start Icarus, load into a prospect and press F2. The board appears on the right side of the screen.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| F2 | Show or hide the board |
+
+The board stays on until you press F2 again, also after loading into another prospect. The most urgent things come first, then the nearest. Several things of the same kind with the same problem share one line, such as "Crop plot: Carrot x3".
+
+### Settings
+
+Edit `IcarusUpkeepBoard\Scripts\config.lua` and restart the game.
+
+| Setting | What it does |
+| --- | --- |
+| `ENABLED` | Turns the whole mod on or off |
+| `KEY` | The key that shows and hides the board |
+| `RADIUS_M` | How far from you things are checked, in metres |
+| `TAMES`, `TROUGHS`, `CROPS`, `DRILLS` | Turns each group on or off |
+| `EMPTY_PLOTS` | Also lists crop plots with nothing planted (off by default) |
+| `LOW`, `CRITICAL` | The percentages at which a tame shows in amber or red |
+| `MAX_ROWS` | The longest list shown |
+| `DEBUG` | Logs the first object of each type, for troubleshooting |
+
+## Uninstall
+
+Delete the `IcarusUpkeepBoard` folder. Only your changes to `config.lua` are lost with it. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`.
+
+## Troubleshooting
+
+Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusUpkeepBoard]`.
+
+- **"loaded, press F2 to show or hide the board"** means the mod started.
+- **"first BP_..."** shows the raw values read from the first object of each type.
+- **"unknown KEY in config.lua"** means the `KEY` setting isn't a key name UE4SS knows.
+- **"could not be read"** on the board itself means the game has not sent that value to your PC, so the mod can't tell whether the thing needs attention.
+
+## Files
+
+| Path | What it does |
+| --- | --- |
+| `Scripts/main.lua` | Entry point: key bind and refresh timer |
+| `Scripts/config.lua` | Settings |
+| `Scripts/scan.lua` | Reads nearby tames, troughs, crop plots and drills |
+| `Scripts/rules.lua` | Decides what needs attention and sorts the list |
+| `Scripts/panel.lua` | Builds and draws the board |
+| `Scripts/tracker.lua` | Keeps track of objects by name |
+| `enabled.txt` | Tells UE4SS to load the mod |
+
+Tested with Icarus 3.1.1 and UE4SS v4.0.0: the F2 toggle, and reading tames, troughs and a ripe crop plot. Drills, pet bowls and powered troughs have not been confirmed in game yet.
+
+## How does this mod control performance impact and lag?
+
+Icarus can lag on its own, so this mod is built to stay out of the way:
+
+- **Client-side only.** It runs on your PC and sends nothing to the server or other players. It can't add server lag or network traffic, and a dedicated server needs nothing installed.
+- **Almost nothing runs while the board is hidden.** Ten times a second it checks whether you pressed the key. When the game creates a tame or a deployable, the mod notes its name if it is something the board covers.
+- **Full-object scans only when you first open the board.** Scanning every object in the game is what usually causes hitches in UE4SS mods. This mod does it the first time you open the board in a world, to find what already exists and to pick up the game's fonts, so that first press may hitch briefly. After that it looks things up by name.
+- **An open board is read once a second.** Never per frame. Hiding the board stops the reading.
+- **Read-only.** It never changes game state or save data.
+- **Parts can be turned off.** Each group has its own setting in `Scripts/config.lua`, and a smaller `RADIUS_M` means fewer things are read in detail.
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE).

@@ -1,0 +1,4 @@
+# UE4SS itself is installed separately
+dwmapi.dll
+ue4ss/
+*.log
