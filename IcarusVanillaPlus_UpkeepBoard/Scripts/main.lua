@@ -1,7 +1,13 @@
--- IcarusUpkeepBoard
+-- IcarusVanillaPlus_UpkeepBoard
 -- Press a key to show or hide the board: which nearby tames, troughs, crop plots and drills need attention.
 -- It only reads game state on this PC. It changes nothing and sends nothing.
--- Settings are in IcarusUpkeepBoard_settings.txt in ue4ss\Mods (options.lua). These are the defaults.
+-- Settings are in IcarusVanillaPlus_UpkeepBoard_settings.txt in ue4ss\Mods (options.lua). These are the defaults.
+
+local Renamed = require("renamed")
+if Renamed.oldCopyIsOn(debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\][Ss]cripts[/\\]") or ".") then
+    print("[IcarusVanillaPlus_UpkeepBoard] " .. Renamed.MESSAGE .. "\n")
+    return
+end
 
 local OPTIONS = {
     { "ENABLED", true, "false turns the whole board off" },
@@ -19,7 +25,7 @@ local OPTIONS = {
 }
 
 local Options = require("options")
-local function log(msg) print("[IcarusUpkeepBoard] " .. msg .. "\n") end
+local function log(msg) print("[IcarusVanillaPlus_UpkeepBoard] " .. msg .. "\n") end
 Options.log = log
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
