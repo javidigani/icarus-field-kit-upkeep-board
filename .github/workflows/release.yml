@@ -1,11 +1,16 @@
 # Run it from the Actions tab. It zips the mod folder and publishes a release with the text of
 # release-notes.md and the zip's checksum. Players and the mod manager see it right away.
+#
+# Versions are major.minor.revision, and each release is one step up from the newest one:
+#   major     a change that breaks something for players, such as saved data or settings that are lost
+#   minor     a new feature
+#   revision  fixes only
 name: Release
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version, such as 1.0.0
+        description: Version (major.minor.revision), one step up from the newest release
         required: true
 permissions:
   contents: write
@@ -20,10 +25,18 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check the version
+        shell: bash
+        run: |
+          number='(0|[1-9][0-9]*)'
+          [[ "$VERSION" =~ ^$number\.$number\.$number$ ]] || { echo "Write the version like 1.0.0"; exit 1; }
+          newest=$(gh release list --limit 1000 --json tagName --jq '.[].tagName' | sed 's/^v//' | sort -V | tail -1)
+          [[ -n "$newest" ]] || exit 0
+          IFS=. read -r major minor revision <<< "$newest"
+          next="$((major + 1)).0.0 $major.$((minor + 1)).0 $major.$minor.$((revision + 1))"
+          [[ " $next " == *" $VERSION "* ]] || { echo "The newest release is $newest, so the next one is one of: $next"; exit 1; }
       - name: Publish the release
         run: |
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Write the version like 1.0.0"; exit 1; }
-          if gh release view "v$VERSION" >/dev/null 2>&1; then echo "v$VERSION is already there"; exit 1; fi
           zip="$MOD-v$VERSION.zip"
           cp LICENSE "$MOD/"
           zip -r -X -D "$zip" "$MOD" -x "$MOD/tests/*"
