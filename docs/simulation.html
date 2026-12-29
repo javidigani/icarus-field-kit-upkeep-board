@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Upkeep board simulation</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600&family=Saira:wght@300;400;600&display=swap">
+<style>
+:root{--ground:#2f2a3d;--shade:#3b3450}
+:root{color-scheme:dark;--amber:#fcb826;--sage:#a4b388;--ink:#dee0be;--mute:#a9a992;--back:#141414;--row:#30302e;--line:#5a5c4e;--red:#ee543a;--green:#78c85a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:300 17px/1.5 Saira,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:26px max(16px,2vw) 44px}
+h1,h2,h3,.bar,.btn{font-family:Oxanium,Saira,system-ui,sans-serif}
+h1{font-size:36px;line-height:1.05;margin:0 0 8px;font-weight:600;color:#fff}
+header p{margin:0 0 20px;max-width:68ch}
+a{color:var(--amber)}b,strong{font-weight:600}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn{min-height:44px;padding:8px 16px;background:var(--row);border:1px solid var(--line);color:var(--ink);font-size:16px;font-weight:600}
+.btn:hover{background:#4a4a44}.btn:disabled{opacity:.45;cursor:default}
+.btn.go,.btn[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#14120e}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{background:var(--amber);color:#14120e;font-weight:600;padding:5px 12px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.panel{background:var(--back);border:1px solid #40403e;padding:16px}
+.panel h2{margin:0 0 10px;font-size:19px;font-weight:600;color:#fff}
+.rules{margin-top:22px;background:var(--back);padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 32px}
+.rules h2{margin:0 0 3px;font-size:18px;font-weight:600;color:#fff}.rules p{margin:0}
+.note{margin:0;background:var(--shade);padding:12px 20px;font-size:15px}
+input[type=range],input[type=checkbox]{accent-color:var(--amber)}
+input[type=checkbox]{width:20px;height:20px;flex:none;margin:0}
+input[type=text],textarea{background:var(--row);border:1px solid var(--line);padding:8px 10px;font-size:16px;border-radius:0}
+@media(max-width:760px){.rules{grid-template-columns:minmax(0,1fr)}h1{font-size:31px}}
+#scene{position:relative;background:#6d5877;overflow:hidden}
+#scene svg{display:block;width:100%}
+.thing{cursor:pointer}.thing:hover,.thing:focus-visible{filter:brightness(1.25);outline:none}
+.thing.sel .ring,.thing:focus-visible .ring{opacity:1}.ring{opacity:0}
+#board{position:absolute;right:1.5%;top:42%;transform:translateY(-50%);width:min(400px,42%);background:#141414eb;border:1px solid #40403e;font-size:16px;line-height:1.35}
+#board .rows{padding:8px 13px 2px}
+#board .r{display:grid;grid-template-columns:minmax(0,1fr) auto 48px;gap:0 14px;padding:1px 0}
+#board .r i{font-style:normal}#board .r u{text-decoration:none;color:var(--mute);text-align:right}
+#board .more{padding:4px 13px 0}#board .foot{padding:6px 13px 9px;font-size:13px;color:var(--mute)}
+.under{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.f{display:grid;grid-template-columns:90px minmax(0,1fr) 52px;gap:12px;align-items:center;min-height:44px}
+.f input{width:100%;height:32px}.f output{text-align:right}
+.none{color:var(--mute);margin:0}
+#walk{width:100%;height:36px}
+.pick{margin:0 0 12px}
+@media(max-width:820px){#board{position:static;transform:none;width:auto}.under{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+<header><h1>Upkeep board simulation</h1>
+<p>You're back at your base after a week away. The board lists what needs you, most urgent first. Click an animal, trough, crop plot or the drill, change how it's doing, and watch the list.</p></header>
+<div id="scene"><svg id="art" viewBox="0 0 1200 540" role="group" aria-label="Your base"></svg>
+<div id="board" aria-live="polite"></div></div>
+<div class="under">
+<section class="panel"><h2 id="name"></h2><div id="edit"></div></section>
+<section class="panel"><h2 id="far"></h2><input type="range" id="walk" min="0" max="120" step="5" value="0" aria-label="Distance walked from the base">
+<div class="tools" style="margin-top:12px"><button class="btn go" id="f2">F2: show or hide</button><button class="btn" id="fix">Do all the chores</button><button class="btn" id="week">A week later</button></div></section>
+</div>
+<section class="rules">
+<div><h2>What the colours mean</h2><p>Red needs you now: an empty trough, a drill without fuel, or an animal at 15% or less. Amber can wait a little: an animal at 35% or less, or a crop that is ready.</p></div>
+<div><h2>Only what is near you</h2><p>It checks things within 100 m, never the whole map. It hides while a game menu is open and comes back afterwards.</p></div>
+<div><h2>It never does the work</h2><p>The board only reads. Feeding, harvesting and refuelling stay up to you.</p></div>
+<div><h2>Same problem, one line</h2><p>Two carrot plots that are both ready show as "Crop plot: Carrot x2", with the distance to the nearer one.</p></div>
+</section>
+<p class="note">The board's texts, limits, order and colours follow the mod's own code. The base, the animals' names and the distances are made up, the drawings are not game art, and the fonts are close matches. Code: <a href="https://github.com/javidigani/icarus-upkeep-board">javidigani/icarus-upkeep-board</a></p>
+</main>
+<script>{
+const $=id=>document.getElementById(id);
+// The mod's defaults, from config.lua.
+const CFG={RADIUS_M:100,LOW:35,CRITICAL:15,MAX_ROWS:12};
+const start=()=>[
+ {id:'biscuit',kind:'tame',name:'Biscuit',x:120,dist:12,food:9,water:48,health:82},
+ {id:'clover',kind:'tame',name:'Clover',x:285,dist:16,food:72,water:31,health:100},
+ {id:'food',kind:'food',name:'Food trough',x:425,dist:14,filled:false},
+ {id:'water',kind:'water',name:'Water trough',x:545,dist:18,filled:true},
+ {id:'c1',kind:'crop',name:'Crop plot',crop:'Carrot',x:130,dist:7,state:'ready',wet:true},
+ {id:'c2',kind:'crop',name:'Crop plot',crop:'Carrot',x:290,dist:9,state:'ready',wet:true},
+ {id:'c3',kind:'crop',name:'Crop plot',crop:'Pumpkin',x:450,dist:11,state:'growing',wet:false},
+ {id:'drill',kind:'drill',name:'Deep mining drill',x:640,dist:64,run:'nofuel'}];
+let things=start(),sel='biscuit',shown=true,away=0;
+
+// The same rules as rules.lua: each check flags a severity (1 amber, 2 red) and a text.
+const checks={
+ tame(r,flag){const parts=[];let worst=0;
+  for(const m of['food','water','health'])if(r[m]<=CFG.LOW){parts.push(`${m} ${r[m]}%`);worst=Math.max(worst,r[m]<=CFG.CRITICAL?2:1)}
+  if(worst){const s=parts.join(', ');flag(worst,s[0].toUpperCase()+s.slice(1))}},
+ food(r,flag){if(!r.filled)flag(2,'Empty')},
+ water(r,flag){if(!r.filled)flag(2,'Empty')},
+ crop(r,flag){const n=`${r.name}: ${r.crop}`;
+  if(r.state==='ready')flag(1,'Ready to harvest',n);
+  if(r.state==='withered')flag(1,'Withered',n);
+  if(r.state==='growing'&&!r.wet)flag(1,'Dry soil',n)},
+ drill(r,flag){if(r.run==='nofuel')flag(2,'Stopped, no fuel');else if(r.run==='full')flag(2,'Stopped, no free slot');else if(r.run==='stopped')flag(1,'Stopped')}};
+const LABELS=[['tame','tame','tames'],['trough','trough','troughs'],['crop','crop plot','crop plots'],['drill','drill','drills']];
+function makeBoard(records){
+ const groups=new Map,counts={};
+ for(const r of records){
+  checks[r.kind](r,(sev,status,name=r.name)=>{const k=name+'|'+status,g=groups.get(k)||{base:name,status,sev,dist:r.dist,n:0};
+   g.n++;g.dist=Math.min(g.dist,r.dist);groups.set(k,g)});
+  const c=r.kind==='food'||r.kind==='water'?'trough':r.kind;counts[c]=(counts[c]||0)+1}
+ const order=[...groups.values()].sort((a,b)=>b.sev-a.sev||a.dist-b.dist||(a.base+a.status<b.base+b.status?-1:1));
+ const parts=LABELS.filter(l=>counts[l[0]]).map(l=>`${counts[l[0]]} ${counts[l[0]]===1?l[1]:l[2]}`);
+ return {rows:order.slice(0,CFG.MAX_ROWS),more:Math.max(0,order.length-CFG.MAX_ROWS),
+  checked:(parts.length?'Checked '+parts.join(', '):'Nothing to look after')+` within ${CFG.RADIUS_M} m`,allGood:!order.length&&records.length>0}}
+
+// Drawings. Each thing stands on y=0 of its own group.
+const animal=(r,coat,dark)=>{const low=Math.min(r.food,r.water,r.health)<=CFG.LOW,h=low?22:0;return `
+ <ellipse cy="2" rx="66" ry="8" fill="#1f1a2a" opacity=".5"/>
+ <path d="M-38-42V0h11V-40M-16-40V0h10V-40M22-40V0h10V-40M40-42V0h11V-44" fill="${dark}"/>
+ <path d="M-52-78Q-56-40-34-36Q10-26 48-38Q62-52 54-80Q10-94-52-78Z" fill="${coat}"/>
+ <path d="M-52-60Q0-34 57-60Q56-42 48-38Q10-26-34-36Q-50-40-52-60Z" fill="${dark}" opacity=".55"/>
+ <path d="M54-78Q66-66 60-38" stroke="${dark}" stroke-width="6" fill="none" stroke-linecap="round"/>
+ <g transform="rotate(${-h*1.4} -48 -70)"><path d="M-36-80L-66-128L-84-124L-54-58Z" fill="${coat}"/><path d="M-62-134Q-84-138-92-124L-108-104Q-106-94-94-96L-66-112Z" fill="${coat}"/><path d="M-66-130l4-16 8 13Z" fill="${dark}"/><circle cx="-80" cy="-122" r="3" fill="#17131c"/><path d="M-60-130Q-44-104-36-80" stroke="${dark}" stroke-width="7" fill="none"/></g>`};
+const trough=(on,c)=>`<ellipse cy="2" rx="56" ry="7" fill="#1f1a2a" opacity=".5"/><path d="M-40-20L-46 0h10l5-20M40-20L46 0h-10l-5-20" fill="#54392a"/><path d="M-54-42H54L44-12H-44Z" fill="#8d6243"/><path d="M-50-30H50L44-12H-44Z" fill="#6d4932"/>${on?`<path d="M-50-42Q-24-${c==='w'?54:58} 0-${c==='w'?50:52}T50-42Z" fill="${c==='w'?'#7cc3e0':'#d9b45c'}"/>`:'<path d="M-48-42H48L45-34H-45Z" fill="#33231b"/>'}`;
+const plot=r=>{const leaf=r.state==='withered'?'#8c7350':'#8fb35a',tall=r.state==='growing'?20:34,fruit=r.crop==='Carrot'?'#ee8a3c':'#e0702c';
+ return `<path d="M-62-14H62L68 4H-68Z" fill="#7d563c"/><path d="M-60-14H60L56-24H-56Z" fill="${r.wet?'#3d2a24':'#8a6b55'}"/>`+[-40,-14,12,38].map(x=>r.state==='withered'?`<path d="M${x}-18q3-16 14-14M${x}-18q-4-12-12-8" stroke="${leaf}" stroke-width="4" fill="none"/>`:`<path d="M${x}-18q-12-${tall*.6}-10-${tall}q10 6 10 ${tall}q0-${tall*.7} 10-${tall}q4 14-10 ${tall}Z" fill="${leaf}"/>${r.state==='ready'?`<ellipse cx="${x}" cy="-19" rx="7" ry="6" fill="${fruit}"/>`:''}`).join('')};
+const drill=r=>{const on=r.run==='on';return `<ellipse cy="2" rx="60" ry="8" fill="#1f1a2a" opacity=".5"/><path d="M-46 0L-16-150H16L46 0H32L8-128H-8L-32 0Z" fill="#c7772f"/><path d="M-34-50H34M-25-94H25" stroke="#8a4d1e" stroke-width="8"/><rect x="-26" y="-128" width="52" height="36" fill="#4a4e57"/><rect x="-6" y="-92" width="12" height="${on?92:74}" fill="#9da3ad"/><circle cx="0" cy="-110" r="8" fill="${on?'#78c85a':'#ee543a'}"/>${on?'<path d="M-30 0q30-26 60 0Z" fill="#a08a78"/>':''}`};
+const draw={tame:r=>animal(r,r.id==='biscuit'?'#c08a5a':'#d9cdbd',r.id==='biscuit'?'#7d5335':'#8f8176'),food:r=>trough(r.filled,'f'),water:r=>trough(r.filled,'w'),crop:plot,drill};
+const Y={tame:360,food:360,water:360,crop:480,drill:372};
+const back=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#473a63"/><stop offset=".62" stop-color="#d98a72"/></linearGradient><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5f5a4c"/><stop offset="1" stop-color="#37342f"/></linearGradient></defs>
+<rect width="1200" height="540" fill="url(#sky)"/><circle cx="560" cy="214" r="46" fill="#ffd9a0"/>
+<path d="M0 262L90 170L180 236L300 120L420 232L520 180L640 250L770 140L900 240L1040 150L1200 250V330H0Z" fill="#8f6680"/><path d="M300 120L342 160L312 168L286 152ZM770 140L812 170L776 176L748 160Z" fill="#e9c3b4"/>
+<path d="M0 290Q200 236 420 282T820 270T1200 288V360H0Z" fill="#5d4a63"/>
+<path d="M0 312Q300 292 620 306T1200 300V540H0Z" fill="url(#gr)"/>
+<path d="M0 334H700M0 352H700" stroke="#3f2e2a" stroke-width="5"/><path d="${Array.from({length:12},(_,i)=>`M${20+i*60} 322V366`).join('')}" stroke="#3f2e2a" stroke-width="8"/>`;
+function scene(){
+ $('art').innerHTML=back+things.map(r=>`<g class="thing ${r.id===sel?'sel':''}" data-id="${r.id}" tabindex="0" role="button" aria-label="${r.name}" transform="translate(${r.x} ${Y[r.kind]}) scale(${r.kind==='crop'?1.05:r.kind==='tame'?.78:.92})"><rect x="-70" y="${r.kind==='crop'?-60:r.kind==='drill'?-160:-120}" width="140" height="${r.kind==='crop'?70:r.kind==='drill'?168:128}" fill="#0000"/><ellipse class="ring" cy="3" rx="74" ry="12" fill="none" stroke="#fcb826" stroke-width="4"/>${draw[r.kind](r)}</g>`).join('')}
+const near=()=>things.map(r=>({...r,dist:r.dist+away})).filter(r=>r.dist<=CFG.RADIUS_M);
+function board(){const el=$('board');el.hidden=!shown;if(!shown)return;
+ const b=makeBoard(near()),C=['#96967f','#fcb826','#ee543a'],note=b.more?`+${b.more} more`:b.allGood?'Everything looks fine':'';
+ el.innerHTML=`<div class="bar">NEARBY UPKEEP</div><div class="rows">${b.rows.map(g=>`<div class="r"><span>${g.n>1?`${g.base} x${g.n}`:g.base}</span><i style="color:${C[g.sev]}">${g.status}</i><u>${g.dist} m</u></div>`).join('')}</div>${note?`<div class="more">${note}</div>`:''}<div class="foot">${b.checked}</div>`}
+const opts=(key,list,now)=>`<div class="tools">${list.map(([v,t])=>`<button class="btn" data-k="${key}" data-v="${v}" aria-pressed="${String(now)===String(v)}">${t}</button>`).join('')}</div>`;
+function edit(){const r=things.find(t=>t.id===sel);
+ $('name').textContent=r.kind==='crop'?`${r.name}: ${r.crop}`:r.name;
+ $('edit').innerHTML=r.kind==='tame'?['food','water','health'].map(m=>`<label class="f"><span>${m[0].toUpperCase()+m.slice(1)}</span><input type="range" id="r-${m}" data-m="${m}" min="1" max="100" value="${r[m]}"><output>${r[m]}%</output></label>`).join('')
+ :r.kind==='crop'?opts('state',[['growing','Growing'],['ready','Ready'],['withered','Withered']],r.state)+`<div style="height:8px"></div>`+opts('wet',[['true','Wet soil'],['false','Dry soil']],r.wet)
+ :r.kind==='drill'?opts('run',[['on','Running'],['nofuel','Out of fuel'],['full','No free slot'],['stopped','Stopped']],r.run)
+ :opts('filled',[['true','Filled'],['false','Empty']],r.filled)}
+function paint(){scene();board();$('far').textContent=away?`You walked ${away} m from the base`:'You are at the base'}
+const choose=id=>{sel=id;paint();edit()};
+$('art').addEventListener('click',e=>{const g=e.target.closest('.thing');if(g)choose(g.dataset.id)});
+$('art').addEventListener('keydown',e=>{const g=e.target.closest('.thing');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();choose(g.dataset.id);$('art').querySelector('.sel').focus()}});
+$('edit').addEventListener('input',e=>{const m=e.target.dataset.m;if(!m)return;const v=+e.target.value;things.find(t=>t.id===sel)[m]=v;e.target.nextElementSibling.textContent=v+'%';paint()});
+$('edit').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const {k,v}=b.dataset;things.find(t=>t.id===sel)[k]=v==='true'?true:v==='false'?false:v;paint();edit();$('edit').querySelector(`[data-k="${k}"][data-v="${v}"]`).focus()});
+$('walk').oninput=e=>{away=+e.target.value;paint()};
+const toggle=()=>{shown=!shown;board()};
+$('f2').onclick=toggle;addEventListener('keydown',e=>{if(e.key==='F2'){e.preventDefault();toggle()}});
+$('fix').onclick=()=>{for(const r of things)Object.assign(r,{tame:{food:100,water:100,health:100},food:{filled:true},water:{filled:true},crop:{state:'growing',wet:true},drill:{run:'on'}}[r.kind]);shown=true;paint();edit()};
+$('week').onclick=()=>{things=start();shown=true;paint();edit()};
+paint();edit();
+}</script></body></html>
