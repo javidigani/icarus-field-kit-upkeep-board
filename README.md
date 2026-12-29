@@ -113,6 +113,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 
 - **"loaded, press F2 to show or hide the board"** means the mod started.
 - **"first BP_..."** shows the raw values read from the first object of each type.
+- **"slowest read so far"** says how long the board took to read everything nearby.
 - **"unknown KEY in the settings"** means the `KEY` setting isn't a key name UE4SS knows.
 - **"can't use ..."** names a setting with a value that doesn't fit. The board uses the default for it.
 - **"could not be read"** on the board itself means the game has not sent that value to your PC, so the mod can't tell whether the thing needs attention.
@@ -128,7 +129,6 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | `Scripts/scan.lua` | Reads nearby tames, troughs, crop plots and drills |
 | `Scripts/rules.lua` | Decides what needs attention and sorts the list |
 | `Scripts/panel.lua` | Builds and draws the board |
-| `Scripts/tracker.lua` | Keeps track of objects by name |
 | `enabled.txt` | Tells UE4SS to load the mod |
 | `docs/` | Interactive simulation of the board, see [docs/README.md](docs/README.md) |
 
@@ -139,8 +139,8 @@ Tested with Icarus 3.1.1 and UE4SS v4.0.0: the F2 toggle, and reading tames, tro
 Icarus can lag on its own, so this mod is built to stay out of the way:
 
 - **Client-side only.** It runs on your PC and sends nothing to the server or other players. It can't add server lag or network traffic, and a dedicated server needs nothing installed.
-- **Almost nothing runs while the board is hidden.** Ten times a second it checks whether you pressed the key. When the game creates a tame or a deployable, the mod notes its name if it is something the board covers.
-- **Full-object scans only when you first open the board.** Scanning every object in the game is what usually causes hitches in UE4SS mods. This mod does it the first time you open the board in a world, to find what already exists and to pick up the game's fonts, so that first press may hitch briefly. After that it looks things up by name.
+- **Almost nothing runs while the board is hidden.** Ten times a second it checks whether you pressed the key.
+- **It asks the game for its own list.** Scanning every object in the game, or looking for one that no longer exists, is what usually causes hitches in UE4SS mods. This mod asks the game for the tames and deployables that exist right now, and keeps no list of its own. One full scan is left: the first time you open the board in a world, to pick up the game's fonts, so that first press may hitch briefly.
 - **An open board is read once a second.** Never per frame. Hiding the board stops the reading.
 - **Read-only.** It never changes game state or save data.
 - **Parts can be turned off.** Each group has its own setting in `IcarusVanillaPlus_UpkeepBoard_settings.txt`, and a smaller `RADIUS_M` means fewer things are read in detail.

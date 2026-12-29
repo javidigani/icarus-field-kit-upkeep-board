@@ -68,7 +68,7 @@ end
 local pressed = false        -- set by the key bind, handled on the game thread
 local open = false
 local refreshedAt = nil      -- nil means "read the world now"
-local seededWorld = nil
+local slowest = 0            -- longest read so far, in ms
 local lastError = nil
 
 local function tick()
@@ -98,12 +98,14 @@ local function tick()
     if refreshedAt and now - refreshedAt < REFRESH_SECONDS then return end
     refreshedAt = now
 
-    if seededWorld ~= world then
-        seededWorld = world
-        Scan.seed()
-    end
     local l = pawn:K2_GetActorLocation()
-    local board = Rules.board(Scan.nearby(l.X, l.Y, l.Z, cfg.RADIUS_M, want), cfg)
+    local things = Scan.nearby(pc, l.X, l.Y, l.Z, cfg.RADIUS_M, want)
+    local ms = (os.clock() - now) * 1000
+    if cfg.DEBUG and (slowest == 0 or ms > slowest + 5) then
+        slowest = math.max(ms, 0.1)
+        log(string.format("slowest read so far: %.0f ms, %d things nearby", ms, #things))
+    end
+    local board = Rules.board(things, cfg)
     Panel.show(pc, world, board, cfg.MAX_ROWS)
 end
 

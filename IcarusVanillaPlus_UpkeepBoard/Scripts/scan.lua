@@ -2,8 +2,6 @@
 -- Read-only: it only looks at values the game has already sent to this PC.
 -- A value that can't be read stays nil ("unknown"), so it never causes a false alarm.
 
-local Tracker = require("tracker")
-
 local Scan = { log = function(_) end }
 
 -- Class name prefix -> what it is. The first match wins.
@@ -30,12 +28,24 @@ function Scan.classify(cls)
     return nil
 end
 
--- Speeder bikes are mounts to the game too, but they need no care.
-Tracker.add("tames", "/Script/Icarus.IcarusMountCharacter", "IcarusMountCharacter",
-    function(cls) return not cls:find("SpeederBike", 1, true) end)
-Tracker.add("things", "/Script/Icarus.Deployable", "Deployable", function(cls) return Scan.classify(cls) ~= nil end)
-
 local function valid(o) return o ~= nil and o.IsValid ~= nil and o:IsValid() end
+
+-- These belong to the game's own code, so they exist as long as the game runs.
+local TAMES, DEPLOYABLES = "/Script/Icarus.IcarusMountCharacter", "/Script/Icarus.Deployable"
+local function engineObject(path)
+    local o = StaticFindObject(path)
+    if not valid(o) then error("missing " .. path) end
+    return o
+end
+
+-- The game's own list of the living actors of a class in the current world. Asked for again on
+-- every read and never kept: looking up an object the game has deleted by its old name freezes
+-- the game for about 50 ms each time, and a kept reference could point to freed memory.
+local function living(context, classPath)
+    local out = {}
+    engineObject("/Script/Engine.Default__GameplayStatics"):GetAllActorsOfClass(context, engineObject(classPath), out)
+    return out
+end
 
 -- Typed reads. UE4SS returns an empty object, not nil, for a field a class lacks.
 local function read(o, field, want)
@@ -156,6 +166,7 @@ local function speciesName(cls)
 end
 
 local function readTame(a, cls, r)
+    if cls:find("SpeederBike", 1, true) then return false end   -- a mount to the game, but it needs no care
     if bool(a, "bIsWildTame") then return false end
     local st = object(a, "ActorState")
     if st and num(st, "CurrentAliveState") == 1 then return false end   -- dead
@@ -170,9 +181,11 @@ end
 
 ------------------------------------------------------------------------------
 
-local function collect(key, px, py, pz, radiusCm, list, fill)
-    Tracker.each(key, function(a)
+local function collect(context, key, classPath, px, py, pz, radiusCm, list, fill)
+    for _, elem in ipairs(living(context, classPath)) do
         local ok, err = pcall(function()
+            local a = elem:get()
+            if not valid(a) then return end
             local l = a:K2_GetActorLocation()
             local dx, dy, dz = l.X - px, l.Y - py, l.Z - pz
             local d2 = dx * dx + dy * dy + dz * dz
@@ -187,29 +200,20 @@ local function collect(key, px, py, pz, radiusCm, list, fill)
             logged["!" .. key] = true
             Scan.log("could not read one of the " .. key .. ": " .. tostring(err))
         end
-    end)
-end
-
--- Finds things that existed before the mod started watching. Once per world.
-function Scan.seed()
-    Tracker.log = Scan.log
-    for _, key in ipairs({ "tames", "things" }) do
-        local ok, err = pcall(Tracker.seed, key)
-        if not ok then Scan.log("first scan of " .. key .. " failed: " .. tostring(err)) end
     end
 end
 
--- want: { tame=bool, food=bool, water=bool, crop=bool, drill=bool }
-function Scan.nearby(px, py, pz, radiusM, want)
+-- context: any object in the current world. want: { tame=bool, food=bool, water=bool, crop=bool, drill=bool }
+function Scan.nearby(context, px, py, pz, radiusM, want)
     local list, radiusCm = {}, radiusM * 100
     if want.tame then
-        collect("tames", px, py, pz, radiusCm, list, function(a, cls, r)
+        collect(context, "tames", TAMES, px, py, pz, radiusCm, list, function(a, cls, r)
             r.kind = "tame"
             return readTame(a, cls, r)
         end)
     end
     if want.food or want.water or want.crop or want.drill then
-        collect("things", px, py, pz, radiusCm, list, function(a, cls, r)
+        collect(context, "things", DEPLOYABLES, px, py, pz, radiusCm, list, function(a, cls, r)
             r.kind, r.name = Scan.classify(cls)
             if not r.kind or not want[r.kind] then return false end
             readers[r.kind](a, r)
