@@ -8,6 +8,6 @@ A small base with two animals, two troughs, three crop plots and a drill. Walk w
 
 GitHub shows the file as code. To use it, open it on GitHub, press **Download raw file**, and open the download in a browser. It is a single file that needs no internet connection.
 
-The base, the names and the distances are made up. The wooden walls come from a screenshot of the game, and the rest is drawn for this page. They belong to the makers of Icarus and are not covered by this repository's license. You walk faster than in the game, and E stands in for the chores, which the mod never does for you. The board's texts, limits, order and colours follow the mod's default settings and code.
+The base, the names and the distances are made up. The wooden walls come from a screenshot of the game, and the rest is drawn for this page. The game pictures belong to the makers of Icarus and are not covered by this repository's license. You walk faster than in the game, and E stands in for the chores, which the mod never does for you. The board's texts, limits, order and colours follow the mod's default settings and code.
 
 The page contains the fonts Oxanium and Saira, which are under the [SIL Open Font License 1.1](https://openfontlicense.org) and not under this repository's license.
