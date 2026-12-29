@@ -1,0 +1,34 @@
+# Run it from the Actions tab. It zips the mod folder and makes a draft release with the text of
+# release-notes.md and the zip's checksum. Players don't see a draft until someone publishes it.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, such as 1.0.0
+        required: true
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MOD: IcarusVanillaPlus_UpkeepBoard
+      NAME: Icarus Vanilla+ Upkeep Board
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the draft release
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Write the version like 1.0.0"; exit 1; }
+          if gh release view "v$VERSION" >/dev/null 2>&1; then echo "v$VERSION is already there"; exit 1; fi
+          zip="$MOD-v$VERSION.zip"
+          cp LICENSE "$MOD/"
+          zip -r -X -D "$zip" "$MOD" -x "$MOD/tests/*"
+          sum=$(sha256sum "$zip")
+          sed "s/@ZIP@/$zip/g" .github/release-notes.md > notes.md
+          printf '\n## SHA-256\n\n```\n%s\n```\n' "$sum" >> notes.md
+          echo "$sum"
+          gh release create "v$VERSION" "$zip" --draft --target "$GITHUB_SHA" --title "$NAME v$VERSION" --notes-file notes.md
