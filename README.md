@@ -132,7 +132,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | `Scripts/tracker.lua` | Keeps track of objects by name |
 | `enabled.txt` | Tells UE4SS to load the mod |
 | `docs/` | Interactive simulation of the board, see [docs/README.md](docs/README.md) |
-| `.github/` | Makes a draft release with the mod's zip, started by hand from the Actions tab |
+| `.github/` | Publishes a release with the mod's zip, started by hand from the Actions tab |
 
 Tested with Icarus 3.1.1 and UE4SS v4.0.0: the F2 toggle, and reading tames, troughs and a ripe crop plot. Drills, pet bowls and powered troughs have not been confirmed in game yet.
 
