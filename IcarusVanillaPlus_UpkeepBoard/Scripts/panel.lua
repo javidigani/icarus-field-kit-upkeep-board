@@ -193,6 +193,8 @@ function Panel.hide(world)
     if ui then setShown(false) end
 end
 
+function Panel.isShown() return ui ~= nil and ui.shown end
+
 -- The world is loading or closing: drop everything.
 function Panel.forget() ui = nil end
 

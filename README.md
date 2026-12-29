@@ -123,6 +123,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | --- | --- |
 | `Scripts/main.lua` | Entry point: default settings, key bind and refresh timer |
 | `Scripts/renamed.lua` | Keeps the mod from running twice while a copy under its earlier name is still turned on |
+| `Scripts/bar.lua` | Tells the optional Icarus Vanilla+ icon bar when to light this mod's icon |
 | `Scripts/options.lua` | Reads your settings, and writes the file at the first start |
 | `IcarusVanillaPlus_UpkeepBoard_settings.txt` | In `ue4ss\Mods`: your settings |
 | `Scripts/scan.lua` | Reads nearby tames, troughs, crop plots and drills |
