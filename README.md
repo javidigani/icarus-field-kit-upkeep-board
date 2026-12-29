@@ -66,6 +66,8 @@ Earlier versions kept them in `Scripts\config.lua`. If the old folder still has 
 | --- | --- |
 | F2 | Show or hide the board |
 
+To look after a small base without starting the game, download [docs/simulation.html](docs/simulation.html) and open it in a browser.
+
 The board stays on until you press F2 again, also after loading into another prospect. The most urgent things come first, then the nearest. Several things of the same kind with the same problem share one line, such as "Crop plot: Carrot x3".
 
 ### Settings
@@ -109,6 +111,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusUpkeepBoard]
 | `Scripts/panel.lua` | Builds and draws the board |
 | `Scripts/tracker.lua` | Keeps track of objects by name |
 | `enabled.txt` | Tells UE4SS to load the mod |
+| `docs/` | Interactive simulation of the board, see [docs/README.md](docs/README.md) |
 
 Tested with Icarus 3.1.1 and UE4SS v4.0.0: the F2 toggle, and reading tames, troughs and a ripe crop plot. Drills, pet bowls and powered troughs have not been confirmed in game yet.
 
