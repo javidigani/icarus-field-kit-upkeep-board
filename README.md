@@ -13,12 +13,24 @@ A base upkeep mod for the Steam game **Icarus** that lists nearby hungry animals
 
 It only reads game state. It does not change any game file or save data. It works on its own and needs no other mod except UE4SS.
 
+Part of the **Icarus Vanilla+** package: the [Icarus Vanilla+ Mod Manager](https://github.com/javidigani/icarus-vanilla-plus-mod-manager) installs these mods, keeps them up to date and turns each one on or off.
+
+## Install with the mod manager (easiest)
+
+The mod manager is the easiest way to install the Vanilla+ mods and turn them on or off. It is a small Windows app, and it can install UE4SS for you too.
+
+1. Download the `IcarusVanillaPlus` zip from the manager's [releases page](https://github.com/javidigani/icarus-vanilla-plus-mod-manager/releases), extract it anywhere, and open `Icarus Vanilla+ Mod Manager.exe`. Windows may warn about an unknown publisher, because the app isn't signed. To open it anyway, choose **More info**, then **Run anyway**.
+2. Confirm the Icarus folder it finds, or choose the folder yourself.
+3. Close Icarus. If the manager offers to install UE4SS, do that first. Then turn on **Upkeep Board** with its switch. The first time, that also installs it.
+
+If you only want this one mod, you can install it without the manager, with an AI agent or by hand:
+
 ## Install with an AI agent
 
 If you use an AI coding agent that can work with files on your PC (for example Claude Code), paste this prompt into it:
 
 ```text
-Install the Icarus upkeep board mod from https://github.com/javidigani/icarus-upkeep-board
+Install the Icarus upkeep board mod from https://github.com/javidigani/icarus-vanilla-plus-upkeep-board
 on this Windows PC, following the "Manual install" steps in its README.
 
 1. Find my Icarus install through Steam (check every Steam library folder listed in
@@ -28,9 +40,12 @@ on this Windows PC, following the "Manual install" steps in its README.
    stable UE4SS v4.0.0 zip (UE4SS_v4.0.0.zip, not the zDEV one) from
    https://github.com/UE4SS-RE/RE-UE4SS/releases and extract dwmapi.dll and the ue4ss
    folder into Win64.
-3. Copy the IcarusUpkeepBoard folder from the repository into Win64\ue4ss\Mods\, keeping
-   its enabled.txt file. If the mod is already installed, replace its files, but ask me
-   first whether to keep my settings in Scripts\config.lua.
+3. Copy the IcarusVanillaPlus_UpkeepBoard folder from the repository into Win64\ue4ss\Mods\, keeping
+   its enabled.txt file. If the mod is already installed, copy over it and don't delete
+   anything: a Scripts\config.lua inside it holds my settings. Keep
+   IcarusVanillaPlus_UpkeepBoard_settings.txt in Mods too.
+   If there is a folder called IcarusUpkeepBoard, the mod's earlier name, rename it to
+   IcarusVanillaPlus_UpkeepBoard before copying, and remove its line from Mods\mods.txt if it has one.
 4. Apart from that, only add new files. Don't change, move or delete any existing game
    file, and don't touch my save data.
 5. Before each step, tell me what you will download or copy and where, and wait for my OK.
@@ -41,17 +56,27 @@ Then start Icarus and load into a prospect. Check the agent's steps before you a
 
 ## Manual install
 
-No mod manager is needed (no Vortex, no Icarus Mod Manager). You only copy UE4SS and this mod folder into the game's `Win64` folder by hand.
+You only copy UE4SS and this mod folder into the game's `Win64` folder by hand.
 
 1. Download the **stable UE4SS v4.0.0** release (the `UE4SS_v4.0.0` zip, not the `zDEV` one) from
    https://github.com/UE4SS-RE/RE-UE4SS/releases
 2. Extract `dwmapi.dll` and the `ue4ss` folder into
    `<Steam library>\steamapps\common\Icarus\Icarus\Binaries\Win64`.
    These are new files; no existing game file is changed. Skip steps 1 and 2 if you already have UE4SS.
-3. Copy the `IcarusUpkeepBoard` folder from this repository into
-   `...\Win64\ue4ss\Mods\`, so you end up with `...\Win64\ue4ss\Mods\IcarusUpkeepBoard\Scripts\main.lua`.
+3. Copy the `IcarusVanillaPlus_UpkeepBoard` folder from this repository into
+   `...\Win64\ue4ss\Mods\`, so you end up with `...\Win64\ue4ss\Mods\IcarusVanillaPlus_UpkeepBoard\Scripts\main.lua`.
    The `enabled.txt` file inside it turns the mod on.
 4. Start Icarus, load into a prospect and press F2. The board appears on the right side of the screen.
+
+### Updating
+
+The mod manager updates the mod for you. If you installed it without the manager:
+
+Close Icarus and replace the mod's folder with the new one. Your settings are kept beside it, in `ue4ss\Mods\IcarusVanillaPlus_UpkeepBoard_settings.txt`.
+
+Earlier versions kept them in `Scripts\config.lua`. If the old folder still has that file, copy the new folder over the old one instead of deleting it first. The mod takes your settings over the next time the game starts.
+
+The folder was called `IcarusUpkeepBoard` before. If you have that one, close Icarus, rename it to `IcarusVanillaPlus_UpkeepBoard`, and copy the new folder over it. If `ue4ss\Mods\mods.txt` has a line for `IcarusUpkeepBoard`, delete that line. Files in `ue4ss\Mods` that start with `IcarusUpkeepBoard_` are renamed by the mod. If both folders are there and turned on, only the old one runs.
 
 ## Controls
 
@@ -59,11 +84,13 @@ No mod manager is needed (no Vortex, no Icarus Mod Manager). You only copy UE4SS
 | --- | --- |
 | F2 | Show or hide the board |
 
+To look after a small base without starting the game, download [docs/simulation.html](docs/simulation.html) and open it in a browser.
+
 The board stays on until you press F2 again, also after loading into another prospect. The most urgent things come first, then the nearest. Several things of the same kind with the same problem share one line, such as "Crop plot: Carrot x3".
 
 ### Settings
 
-Edit `IcarusUpkeepBoard\Scripts\config.lua` and restart the game.
+Edit `ue4ss\Mods\IcarusVanillaPlus_UpkeepBoard_settings.txt` and restart the game. The file appears after the first start. Delete it to go back to the defaults.
 
 | Setting | What it does |
 | --- | --- |
@@ -78,28 +105,32 @@ Edit `IcarusUpkeepBoard\Scripts\config.lua` and restart the game.
 
 ## Uninstall
 
-Delete the `IcarusUpkeepBoard` folder. Only your changes to `config.lua` are lost with it. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`.
+Delete the `IcarusVanillaPlus_UpkeepBoard` folder, and `IcarusVanillaPlus_UpkeepBoard_settings.txt` beside it. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`.
 
 ## Troubleshooting
 
-Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusUpkeepBoard]`.
+Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_UpkeepBoard]`.
 
 - **"loaded, press F2 to show or hide the board"** means the mod started.
 - **"first BP_..."** shows the raw values read from the first object of each type.
-- **"unknown KEY in config.lua"** means the `KEY` setting isn't a key name UE4SS knows.
+- **"unknown KEY in the settings"** means the `KEY` setting isn't a key name UE4SS knows.
+- **"can't use ..."** names a setting with a value that doesn't fit. The board uses the default for it.
 - **"could not be read"** on the board itself means the game has not sent that value to your PC, so the mod can't tell whether the thing needs attention.
 
 ## Files
 
 | Path | What it does |
 | --- | --- |
-| `Scripts/main.lua` | Entry point: key bind and refresh timer |
-| `Scripts/config.lua` | Settings |
+| `Scripts/main.lua` | Entry point: default settings, key bind and refresh timer |
+| `Scripts/renamed.lua` | Keeps the mod from running twice while a copy under its earlier name is still turned on |
+| `Scripts/options.lua` | Reads your settings, and writes the file at the first start |
+| `IcarusVanillaPlus_UpkeepBoard_settings.txt` | In `ue4ss\Mods`: your settings |
 | `Scripts/scan.lua` | Reads nearby tames, troughs, crop plots and drills |
 | `Scripts/rules.lua` | Decides what needs attention and sorts the list |
 | `Scripts/panel.lua` | Builds and draws the board |
 | `Scripts/tracker.lua` | Keeps track of objects by name |
 | `enabled.txt` | Tells UE4SS to load the mod |
+| `docs/` | Interactive simulation of the board, see [docs/README.md](docs/README.md) |
 
 Tested with Icarus 3.1.1 and UE4SS v4.0.0: the F2 toggle, and reading tames, troughs and a ripe crop plot. Drills, pet bowls and powered troughs have not been confirmed in game yet.
 
@@ -112,7 +143,7 @@ Icarus can lag on its own, so this mod is built to stay out of the way:
 - **Full-object scans only when you first open the board.** Scanning every object in the game is what usually causes hitches in UE4SS mods. This mod does it the first time you open the board in a world, to find what already exists and to pick up the game's fonts, so that first press may hitch briefly. After that it looks things up by name.
 - **An open board is read once a second.** Never per frame. Hiding the board stops the reading.
 - **Read-only.** It never changes game state or save data.
-- **Parts can be turned off.** Each group has its own setting in `Scripts/config.lua`, and a smaller `RADIUS_M` means fewer things are read in detail.
+- **Parts can be turned off.** Each group has its own setting in `IcarusVanillaPlus_UpkeepBoard_settings.txt`, and a smaller `RADIUS_M` means fewer things are read in detail.
 
 ## License
 
