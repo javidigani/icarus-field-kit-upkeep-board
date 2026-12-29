@@ -46,6 +46,7 @@ end
 local Scan = require("scan")
 local Rules = require("rules")
 local Panel = require("panel")
+local Bar = require("bar")
 Scan.log, Panel.log, Scan.debug = log, log, cfg.DEBUG
 
 local TICK_MS = 100          -- how often the key is checked
@@ -113,6 +114,7 @@ LoopInGameThreadWithDelay(TICK_MS, function()
         lastError = tostring(err)
         log("error: " .. lastError)
     end
+    Bar.tell(cfg.KEY, Panel.isShown())
 end)
 
 if Key[cfg.KEY] then
