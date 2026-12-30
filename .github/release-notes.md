@@ -10,14 +10,9 @@ Install it on your own PC. A dedicated server needs nothing installed. The [READ
 
 ## Changes
 
-- You choose **what the board shows**, with a checkbox for each group in a new **settings window**: tames, generators, wind, water and solar power, drills, pumps and tanks, other machines that need electricity or water, fuel, and durability. Troughs, pet bowls and crop plots are gone from it.
-- New: **fuel level** and an **estimated time until empty** for everything that burns fuel.
-- New: placed things **below 100% durability**. Building pieces share one line for each map cell.
-- New: the **range** can be 100 m, 500 m or the full map. In somebody else's game or on a dedicated server, the game sends your PC placed things only up to about 500 m away, so farther ones only show for the host. Tames show from anywhere.
-- New: each row shows the **map cell**, such as "O10".
-- In the F2 menu, **Nearby upkeep** slides out two options: show or hide, and settings.
-- The board no longer looks up things the game has removed, which could freeze the game for a moment.
+- In a very big base, the board could stop updating for minutes while it read the building pieces. It now gets through them quickly, once a minute.
+- The **time until empty** now follows how fast a thing really burns, once the board has been open for a minute. Before, things with an Efficiency upgrade showed too little time.
 
 ## Status
 
-Tested in the game: the board, the settings window, tames, and generators and drills that run or are switched off. Wind and solar power, pumps, other machines, fuel times, durability and dedicated servers have not been confirmed in the game yet.
+Version 1.2.0 was tried in the game by a player who hosts. These two fixes have not run in the game yet, and dedicated servers are not confirmed.
