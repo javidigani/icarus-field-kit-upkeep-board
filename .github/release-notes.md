@@ -15,4 +15,4 @@ Install it on your own PC. A dedicated server needs nothing installed. The [READ
 
 ## Status
 
-Tested with tames, troughs and a ripe crop plot. Drills, pet bowls and powered troughs have not been confirmed in the game yet. The menu has not been tried in the game yet.
+Tested with tames, troughs, a ripe crop plot and the menu. Drills, pet bowls and powered troughs have not been confirmed in the game yet.

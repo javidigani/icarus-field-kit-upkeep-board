@@ -142,7 +142,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | `docs/` | Interactive simulation of the board, see [docs/README.md](docs/README.md) |
 | `.github/` | Publishes a release with the mod's zip, started by hand from the Actions tab |
 
-Tested with Icarus 3.1.1 and UE4SS v4.0.0: showing and hiding the board, and reading tames, troughs and a ripe crop plot. Drills, pet bowls and powered troughs have not been confirmed in game yet, and the menu has not been tried in the game.
+Tested with Icarus 3.1.1 and UE4SS v4.0.0: showing and hiding the board from the menu, and reading tames, troughs and a ripe crop plot. Drills, pet bowls and powered troughs have not been confirmed in game yet.
 
 ## How does this mod control performance impact and lag?
 
