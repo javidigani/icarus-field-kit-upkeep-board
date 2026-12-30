@@ -16,13 +16,19 @@ local ROWS = {
     { key = "WATER",      text = "Water pumps, reservoirs and tanks" },
     { key = "MACHINES",   text = "Other machines that need power or water" },
     { key = "FUEL",       text = "Fuel level and time until empty" },
-    { key = "DAMAGE",     text = "Placed things below 100% durability" },
-    { key = "BUILDINGS",  text = "Building pieces below 100% durability" },
+    { key = "DAMAGE",     text = function() return "Placed things below " .. Window.get("DURABILITY") .. "% durability" end },
+    { key = "BUILDINGS",  text = function() return "Building pieces below " .. Window.get("DURABILITY") .. "% durability" end },
+    { key = "DURABILITY", text = "Durability limit", slider = { 5, 100, 5 } },
     { key = "RADIUS_M",   text = "Range", choices = { { 100, "100 m" }, { 500, "500 m" }, { 0, "Full map" } } },
 }
 
+-- The rows with a number key. A slider only works with the mouse.
+local NUMBERED = {}
+for _, row in ipairs(ROWS) do if not row.slider then NUMBERED[#NUMBERED + 1] = row end end
+
 local FONT_SIZE, TITLE_SIZE, SMALL_SIZE = 14, 16, 11
 local BOX_SIZE = 20             -- the square of a checkbox, in widget units
+local SLIDER_WIDTH, VALUE_WIDTH = 190, 44
 local Z_IN_VIEWPORT = 50
 local LOCK_NONE = 0             -- EMouseLockMode::DoNotLock
 
@@ -125,7 +131,10 @@ local function checkbox(tree, str, keyHint)
     square:SetWidthOverride(BOX_SIZE)
     square:SetHeightOverride(BOX_SIZE)
     square:AddChild(block(tree, MUTED, pad(2, 2, 2, 2), block(tree, INK, pad(3, 3, 3, 3), mark)))
-    local text = label(tree, str, "body", FONT_SIZE, CREAM)
+    -- A text with a number that can change is a function.
+    local words = type(str) == "function" and str or nil
+    local shown = words and words() or str
+    local text = label(tree, shown, "body", FONT_SIZE, CREAM)
 
     local line = construct("HorizontalBox", tree)
     addTo(line, square)
@@ -137,7 +146,7 @@ local function checkbox(tree, str, keyHint)
     cb.IsFocusable = false   -- keeps the keyboard focus on the window
     clearStyle(cb)
     cb:AddChild(row)
-    return { cb = cb, mark = mark, text = text, row = row }
+    return { cb = cb, mark = mark, text = text, row = row, words = words, said = shown }
 end
 
 -- Shows the state of a checkbox: the mark, the colours and the mouse being over it.
@@ -147,11 +156,57 @@ local function paint(b)
         b.mark:SetVisibility(b.shown and VIS_HIT_TEST_INVISIBLE or VIS_HIDDEN)
         setColor(b.text, b.shown and CREAM or MUTED)
     end
+    local said = b.words and b.words()
+    if said and said ~= b.said then
+        b.said = said
+        b.text:SetText(FText(said))
+    end
     local hovered = b.cb:IsHovered()
     if b.hovered ~= hovered then
         b.hovered = hovered
         b.row:SetBrushColor(hovered and ROW_HOVER or ROW)
     end
+end
+
+-- A slider in a dark row, with its value at the right end.
+local function slider(tree, row)
+    local low, high, step = row.slider[1], row.slider[2], row.slider[3]
+    local sl = construct("Slider", tree)
+    sl.IsFocusable = false
+    sl:SetSliderBarColor(MUTED)
+    sl:SetSliderHandleColor(AMBER)
+    local number = label(tree, "", "body", FONT_SIZE, CREAM)
+    number:SetJustification(2)      -- right-aligned
+    number:SetMinDesiredWidth(VALUE_WIDTH)
+    local width = construct("SizeBox", tree)
+    width:SetWidthOverride(SLIDER_WIDTH)
+    width:AddChild(sl)
+    local line = construct("HorizontalBox", tree)
+    addTo(line, label(tree, row.text, "body", FONT_SIZE, CREAM), pad(0, 0, 16, 0), true)
+    addTo(line, width)
+    addTo(line, number)
+
+    local s = {}       -- at: what the slider stands for. value: the setting, as shown.
+    -- The slider goes from 0 to 1 and stands for the nearest whole step.
+    local function read()
+        return low + math.floor(sl:GetValue() * (high - low) / step + 0.5) * step
+    end
+    function s.update()
+        local at = read()
+        if s.at and at ~= s.at then
+            s.at = at
+            Window.set(row.key, at)
+        end
+        local value = Window.get(row.key)
+        if value ~= s.value then
+            s.value = value
+            number:SetText(FText(value .. "%"))
+            if value ~= at then sl:SetValue((value - low) / (high - low)) end
+            s.at = read()
+        end
+    end
+    s.update()
+    return s, block(tree, ROW, pad(12, 7, 14, 7), line)
 end
 
 local function build(pc)
@@ -174,24 +229,28 @@ local function build(pc)
         u.boxes[#u.boxes + 1] = b
         return b.cb
     end
-    for i, row in ipairs(ROWS) do
+    local number = 0
+    for _, row in ipairs(ROWS) do
         local line
-        if row.choices then
+        if not row.slider then number = number + 1 end
+        if row.slider then
+            u.slider, line = slider(tree, row)
+        elseif row.choices then
             line = construct("HorizontalBox", tree)
             addTo(line, label(tree, row.text, "body", FONT_SIZE, CREAM), pad(12, 0, 16, 0), true)
             for _, choice in ipairs(row.choices) do
                 addTo(line, addBox(checkbox(tree, choice[2]), function() return Window.get(row.key) == choice[1] end,
                     function() Window.set(row.key, choice[1]) end), pad(5, 0, 0, 0))
             end
-            addTo(line, label(tree, tostring(i % 10), "body", FONT_SIZE, MUTED), pad(14, 0, 14, 0))
+            addTo(line, label(tree, tostring(number % 10), "body", FONT_SIZE, MUTED), pad(14, 0, 14, 0))
         else
-            line = addBox(checkbox(tree, row.text, tostring(i % 10)), function() return Window.get(row.key) end,
+            line = addBox(checkbox(tree, row.text, tostring(number % 10)), function() return Window.get(row.key) end,
                 function() Window.set(row.key, not Window.get(row.key)) end)
         end
         list:AddChildToVerticalBox(line):SetPadding(pad(0, 0, 0, 5))
     end
 
-    local hint = "Click a row or press its number."
+    local hint = "Click a row or press its number. Drag the slider."
     list:AddChildToVerticalBox(label(tree, hint, "body", SMALL_SIZE, MUTED)):SetPadding(pad(12, 7, 0, 0))
 
     local title = construct("HorizontalBox", tree)
@@ -250,7 +309,7 @@ end
 local function applyInput()
     if not ui.widget:IsInViewport() then error("the game removed it") end
     for _, n in ipairs(pressedNumbers) do
-        local row = ROWS[n == 0 and 10 or n]
+        local row = NUMBERED[n == 0 and 10 or n]
         if row.choices then      -- the next one
             local at = 0
             for i, choice in ipairs(row.choices) do if choice[1] == Window.get(row.key) then at = i end end
@@ -267,6 +326,7 @@ local function applyInput()
             b.click()
         end
     end
+    ui.slider.update()
     -- Show the result of clicks and keys. A click on the current range checks it again.
     for _, b in ipairs(ui.boxes) do
         local wanted = b.wanted()

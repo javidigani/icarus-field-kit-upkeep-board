@@ -10,9 +10,8 @@ Install it on your own PC. A dedicated server needs nothing installed. The [READ
 
 ## Changes
 
-- In a very big base, the board could stop updating for minutes while it read the building pieces. It now gets through them quickly, once a minute.
-- The **time until empty** now follows how fast a thing really burns, once the board has been open for a minute. Before, things with an Efficiency upgrade showed too little time.
+- New: a **durability limit** in the settings window. Drag the slider, and the board only shows placed things and building pieces below that percentage. It starts at 100%, as before.
 
 ## Status
 
-Version 1.2.0 was tried in the game by a player who hosts. These two fixes have not run in the game yet, and dedicated servers are not confirmed.
+The slider has not run in the game yet. Dedicated servers are not confirmed.

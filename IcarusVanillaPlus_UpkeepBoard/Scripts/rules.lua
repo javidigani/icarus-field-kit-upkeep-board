@@ -103,7 +103,9 @@ local function fuel(f, cfg, flag)
     return true
 end
 
+-- cfg.DURABILITY: only what is below this percentage. At 100, everything that isn't like new.
 local function damage(d, cfg, flag)
+    if d[1] / d[2] * 100 >= cfg.DURABILITY then return end
     local p = math.max(1, math.floor(d[1] / d[2] * 100))       -- never 100
     flag(p <= cfg.CRITICAL and URGENT or p <= cfg.LOW and WARN or INFO, "Durability " .. p .. "%", "damage", p)
 end

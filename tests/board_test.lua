@@ -47,12 +47,15 @@ local function widget(class, name)
         f[n] = function(_, kid) f.kids[#f.kids + 1] = kid; return slot end
     end
     for _, n in ipairs({ "SetColorAndOpacity", "SetFont", "SetBrushColor", "SetPadding", "SetMinDesiredWidth",
-        "SetJustification", "SetWidthOverride", "SetHeightOverride" }) do f[n] = function() end end
+        "SetJustification", "SetWidthOverride", "SetHeightOverride",
+        "SetSliderBarColor", "SetSliderHandleColor" }) do f[n] = function() end end
     f.SetText = function(_, t) f.words = t end
     f.SetVisibility = function(_, v) f.vis = v end
     f.SetIsChecked = function(_, v) f.checked = v end
     f.IsChecked = function() return f.checked == true end
     f.IsHovered = function() return false end
+    f.GetValue = function() return f.value or 0 end
+    f.SetValue = function(_, v) f.value = v end
     f.Font = { FontObject = EMPTY }
     f.WidgetStyle = setmetatable({}, { __index = function(t, k) rawset(t, k, {}); return rawget(t, k) end })
     local w = object(class, name, f)
@@ -63,7 +66,7 @@ local function widget(class, name)
     return w
 end
 for _, n in ipairs({ "UserWidget", "WidgetTree", "CanvasPanel", "Border", "VerticalBox", "HorizontalBox", "TextBlock",
-    "CheckBox", "Image", "SizeBox" }) do object(n, "/Script/UMG." .. n) end
+    "CheckBox", "Image", "SizeBox", "Slider" }) do object(n, "/Script/UMG." .. n) end
 object("Lib", "/Script/UMG.Default__WidgetLayoutLibrary", {
     GetViewportSize = function() return { X = 1920, Y = 1080 } end, GetViewportScale = function() return 1 end })
 StaticConstructObject = function(class, _, name) return widget(class:GetFullName():match("^%S+"), name:ToString()) end
@@ -399,6 +402,27 @@ worn("building", "BP_Building_Wall_C", 9, 1000, 1000)
 local wide = "Building pieces x30 | Durability 70%% | I9 | 11 m"
 expect("durability", { "Odd Thing | Durability 1% | I9 | 4 m", "Wooden Chair x2 | Durability 30% | I9 | 1 m",
     (wide:gsub("%%%%", "%%")) })
+-- The durability limit: the slider changes both rows and the board, without reading the base again.
+choose("settings")
+local limit = nil
+for _, w in ipairs(widgets) do if w:GetFullName():find("^Slider") then limit = w end end
+local function slideTo(percent) limit:SetValue((percent - 5) / 95); tick(); tick() end
+check("starts at 100%", limit:GetValue(), 1)
+local reads = queries + scans
+slideTo(91)
+local window = shown("UPKEEP SETTINGS")
+check("both rows say it", select(2, window:gsub("below 90%% durability", "")), 2)
+check("the slider says it", window:find("Durability limit | 90%", 1, true) ~= nil, true)
+check("saved", read(SETTINGS):find("DURABILITY = 90", 1, true) ~= nil, true)
+check("only what is below 90%", boardText(), "Odd Thing | Durability 1% | I9 | 4 m\nWooden Chair | Durability 30% | I9 | 3 m\n"
+    .. "Building pieces x20 | Durability 70% | I9 | 21 m")
+slideTo(30)
+check("not at the limit itself", boardText(), "Odd Thing | Durability 1% | I9 | 4 m")
+check("building pieces weren't read again", queries + scans - reads <= 4, true)
+slideTo(100)
+check("everything again", boardText():find("Wooden Chair x2 | Durability 30% | I9 | 1 m\n" .. (wide:gsub("%%%%", "%%")), 1, true) ~= nil, true)
+keys.esc(); tick(); tick()
+
 if not SLOW then      -- a big base: the list alone takes longer than a step should, and reading takes time
     for m = 1, 400 do worn("building", "BP_Building_Wall_C", 50, 500, 1000) end
     local clock, before = 0, queries
