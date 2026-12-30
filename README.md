@@ -86,7 +86,7 @@ The folder was called `IcarusUpkeepBoard` before. If you have that one, close Ic
 | Esc, F2 | Close the settings window |
 | 1 to 3 | Turn a row on or off in the settings window |
 
-F2 opens one round menu for all Vanilla+ mods. Point at **Nearby upkeep** and two smaller slices slide out: **Show** or **Hide** for the board, and **Settings**. A click on **Nearby upkeep** itself also shows or hides the board. F2 or Esc closes the menu without a choice.
+F2 opens one round menu for all Vanilla+ mods. Point at **Nearby upkeep** and two smaller slices slide out: **Show** or **Hide** for the board, and **Settings**. A click on **Nearby upkeep** itself also shows or hides the board. If this is your only Vanilla+ mod in the menu, the two options are the big slices. F2 or Esc closes the menu without a choice.
 
 The key is the same for all Vanilla+ mods. To use another one, change `KEY` in `ue4ss\Mods\IcarusVanillaPlus_menu.txt` and restart the game. The file appears after the first start. Pick a key the game doesn't use: F3, for example, is its Take Screenshot key.
 
