@@ -1,13 +1,13 @@
 # Icarus Upkeep Board
 
-A base upkeep mod for the Steam game **Icarus** that lists nearby hungry animals, empty troughs, crops ready to harvest and stopped drills, built as a client-side [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod. Press F2 to see what needs attention.
+A base upkeep mod for the Steam game **Icarus** that lists nearby hungry animals, stopped generators and stopped drills, built as a client-side [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod. Press F2 to see what needs attention.
 
 **For players who love Icarus but can't play it every day.** These mods don't play the game for you. They get you back into it faster. This one helps you **pick up where you left off**: it shows what needs you, and the work stays yours.
 
 - **Tames:** low on food, water or health.
-- **Troughs and pet bowls:** empty, or a powered trough without power.
-- **Crop plots:** ready to harvest, withered, or dry soil.
+- **Generators:** stopped, with the reason when the game shares it, such as no fuel. This covers generators that burn fuel, and water wheels. Solar panels and wind turbines are left out, because they follow the weather.
 - **Drills, extractors and ice borers:** stopped, with the reason when the game shares it.
+- Each of the three can be turned off in the game.
 - Checks only things within 100 m of you, never the whole map.
 - Hides itself while a menu is open.
 
@@ -21,7 +21,7 @@ The mod manager is the easiest way to install the Vanilla+ mods and turn them on
 
 1. Download the `IcarusVanillaPlus` zip from the manager's [releases page](https://github.com/javidigani/icarus-vanilla-plus-mod-manager/releases), extract it anywhere, and open `Icarus Vanilla+ Mod Manager.exe`. Windows may warn about an unknown publisher, because the app isn't signed. To open it anyway, choose **More info**, then **Run anyway**.
 2. Confirm the Icarus folder it finds, or choose the folder yourself.
-3. Close Icarus. If the manager offers to install UE4SS, do that first. Then press **Install** for **Upkeep Board**. Each mod has its own on/off switch.
+3. Close Icarus. If the manager offers to install UE4SS, do that first. Then turn on **Upkeep Board** with its switch. The first time, that also installs it.
 
 If you only want this one mod, you can install it without the manager, with an AI agent or by hand:
 
@@ -66,7 +66,7 @@ You only copy UE4SS and this mod folder into the game's `Win64` folder by hand.
 3. Copy the `IcarusVanillaPlus_UpkeepBoard` folder from this repository into
    `...\Win64\ue4ss\Mods\`, so you end up with `...\Win64\ue4ss\Mods\IcarusVanillaPlus_UpkeepBoard\Scripts\main.lua`.
    The `enabled.txt` file inside it turns the mod on.
-4. Start Icarus, load into a prospect and press F2. The board appears on the right side of the screen.
+4. Start Icarus, load into a prospect and press F2. In the menu, choose **Nearby upkeep**. The board appears on the right side of the screen.
 
 ### Updating
 
@@ -82,30 +82,38 @@ The folder was called `IcarusUpkeepBoard` before. If you have that one, close Ic
 
 | Key | Action |
 | --- | --- |
-| F2 | Show or hide the board |
+| F2 | Open or close the menu |
+| Esc, F2 | Close the settings window |
+| 1 to 3 | Turn a row on or off in the settings window |
+
+F2 opens one round menu for all Vanilla+ mods. Point at **Nearby upkeep** and two smaller slices slide out: **Show** or **Hide** for the board, and **Settings**. A click on **Nearby upkeep** itself also shows or hides the board. F2 or Esc closes the menu without a choice.
+
+The key is the same for all Vanilla+ mods. To use another one, change `KEY` in `ue4ss\Mods\IcarusVanillaPlus_menu.txt` and restart the game. The file appears after the first start. Pick a key the game doesn't use: F3, for example, is its Take Screenshot key.
 
 To look after a small base without starting the game, download [docs/simulation.html](docs/simulation.html) and open it in a browser.
 
-The board stays on until you press F2 again, also after loading into another prospect. The most urgent things come first, then the nearest. Several things of the same kind with the same problem share one line, such as "Crop plot: Carrot x3".
+The board stays on until you hide it, also after loading into another prospect. The most urgent things come first, then the nearest. Several things of the same kind with the same problem share one line, such as "Generator x3".
 
 ### Settings
 
-Edit `ue4ss\Mods\IcarusVanillaPlus_UpkeepBoard_settings.txt` and restart the game. The file appears after the first start. Delete it to go back to the defaults.
+In the game, **Settings** in the menu opens a window with a checkbox for tames, generators and drills. A change shows on the board at once and is remembered.
+
+For the other settings, edit `ue4ss\Mods\IcarusVanillaPlus_UpkeepBoard_settings.txt` and restart the game. The file appears after the first start. Delete it to go back to the defaults.
 
 | Setting | What it does |
 | --- | --- |
 | `ENABLED` | Turns the whole mod on or off |
-| `KEY` | The key that shows and hides the board |
 | `RADIUS_M` | How far from you things are checked, in metres |
-| `TAMES`, `TROUGHS`, `CROPS`, `DRILLS` | Turns each group on or off |
-| `EMPTY_PLOTS` | Also lists crop plots with nothing planted (off by default) |
+| `TAMES`, `GENERATORS`, `DRILLS` | Turns each group on or off, the same as in the game |
 | `LOW`, `CRITICAL` | The percentages at which a tame shows in amber or red |
 | `MAX_ROWS` | The longest list shown |
 | `DEBUG` | Logs the first object of each type, for troubleshooting |
 
+Lines for `TROUGHS`, `CROPS` and `EMPTY_PLOTS` from earlier versions no longer do anything.
+
 ## Uninstall
 
-Delete the `IcarusVanillaPlus_UpkeepBoard` folder, and `IcarusVanillaPlus_UpkeepBoard_settings.txt` beside it. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`.
+Delete the `IcarusVanillaPlus_UpkeepBoard` folder, and `IcarusVanillaPlus_UpkeepBoard_settings.txt` beside it. If you remove all Vanilla+ mods, delete `IcarusVanillaPlus_menu.txt` there too. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`.
 
 ## Troubleshooting
 
@@ -114,7 +122,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 - **"loaded, press F2 to show or hide the board"** means the mod started.
 - **"first BP_..."** shows the raw values read from the first object of each type.
 - **"slowest read so far"** says how long the board took to read everything nearby.
-- **"unknown KEY in the settings"** means the `KEY` setting isn't a key name UE4SS knows.
+- **"can't use KEY = ..."** means the key in `IcarusVanillaPlus_menu.txt` isn't one UE4SS knows. The menu then opens with F2.
 - **"can't use ..."** names a setting with a value that doesn't fit. The board uses the default for it.
 - **"could not be read"** on the board itself means the game has not sent that value to your PC, so the mod can't tell whether the thing needs attention.
 
@@ -122,28 +130,38 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 
 | Path | What it does |
 | --- | --- |
-| `Scripts/main.lua` | Entry point: default settings, key bind and refresh timer |
+| `Scripts/main.lua` | Entry point: default settings, menu entry and refresh timer |
 | `Scripts/renamed.lua` | Keeps the mod from running twice while a copy under its earlier name is still turned on |
+| `Scripts/bar.lua` | Tells the optional Icarus Vanilla+ icon bar that this mod is running |
+| `Scripts/menu.lua`, `Scripts/wheel.lua` | The menu, the same in every Vanilla+ mod that has something to show |
+| `Scripts/fonts.lua` | Finds the game's own fonts |
+| `menu/` | The pictures of the menu |
+| `IcarusVanillaPlus_menu.txt` | In `ue4ss\Mods`: the key that opens the menu |
 | `Scripts/options.lua` | Reads your settings, and writes the file at the first start |
 | `IcarusVanillaPlus_UpkeepBoard_settings.txt` | In `ue4ss\Mods`: your settings |
-| `Scripts/scan.lua` | Reads nearby tames, troughs, crop plots and drills |
+| `Scripts/scan.lua` | Reads nearby tames, generators and drills |
 | `Scripts/rules.lua` | Decides what needs attention and sorts the list |
 | `Scripts/panel.lua` | Builds and draws the board |
+| `Scripts/window.lua` | The settings window |
 | `enabled.txt` | Tells UE4SS to load the mod |
+| `tests/menu_test.lua` | Checks the menu against a small stand-in for the game: `pip install lupa`, then `python tests/run_menu.py` |
+| `tests/board_test.lua` | The same for the board and its settings window: `python tests/run_board.py` |
 | `docs/` | Interactive simulation of the board, see [docs/README.md](docs/README.md) |
+| `.github/` | Publishes a release with the mod's zip, started by hand from the Actions tab |
 
-Tested with Icarus 3.1.1 and UE4SS v4.0.0: the F2 toggle, and reading tames, troughs and a ripe crop plot. Drills, pet bowls and powered troughs have not been confirmed in game yet.
+Tested with Icarus 3.1.1 and UE4SS v4.0.0: showing and hiding the board from the menu, and reading tames. Generators, drills and the settings window have not been confirmed in game yet.
 
 ## How does this mod control performance impact and lag?
 
 Icarus can lag on its own, so this mod is built to stay out of the way:
 
 - **Client-side only.** It runs on your PC and sends nothing to the server or other players. It can't add server lag or network traffic, and a dedicated server needs nothing installed.
-- **Almost nothing runs while the board is hidden.** Ten times a second it checks whether you pressed the key.
+- **Almost nothing runs while the board is hidden.** It reads nothing from the world until you show it.
 - **It asks the game for its own list.** Scanning every object in the game, or looking for one that no longer exists, is what usually causes hitches in UE4SS mods. This mod asks the game for the tames and deployables that exist right now, and keeps no list of its own. One full scan is left: the first time you open the board in a world, to pick up the game's fonts, so that first press may hitch briefly.
 - **An open board is read once a second.** Never per frame. Hiding the board stops the reading.
+- **The menu costs almost nothing while it is closed.** Each frame it only looks whether you pressed the key or chose something. Its pictures are loaded when you first open it in a world.
 - **Read-only.** It never changes game state or save data.
-- **Parts can be turned off.** Each group has its own setting in `IcarusVanillaPlus_UpkeepBoard_settings.txt`, and a smaller `RADIUS_M` means fewer things are read in detail.
+- **Parts can be turned off.** Each group has its own checkbox in the settings window, and a smaller `RADIUS_M` means fewer things are read in detail.
 
 ## License
 

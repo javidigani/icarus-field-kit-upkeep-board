@@ -1,0 +1,47 @@
+# Run it from the Actions tab. It zips the mod folder and publishes a release with the text of
+# release-notes.md and the zip's checksum. Players and the mod manager see it right away.
+#
+# Versions are major.minor.revision, and each release is one step up from the newest one:
+#   major     a change that breaks something for players, such as saved data or settings that are lost
+#   minor     a new feature
+#   revision  fixes only
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version (major.minor.revision), one step up from the newest release
+        required: true
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MOD: IcarusVanillaPlus_UpkeepBoard
+      NAME: Icarus Vanilla+ Upkeep Board
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the version
+        shell: bash
+        run: |
+          number='(0|[1-9][0-9]*)'
+          [[ "$VERSION" =~ ^$number\.$number\.$number$ ]] || { echo "Write the version like 1.0.0"; exit 1; }
+          newest=$(gh release list --limit 1000 --json tagName --jq '.[].tagName' | sed 's/^v//' | sort -V | tail -1)
+          [[ -n "$newest" ]] || exit 0
+          IFS=. read -r major minor revision <<< "$newest"
+          next="$((major + 1)).0.0 $major.$((minor + 1)).0 $major.$minor.$((revision + 1))"
+          [[ " $next " == *" $VERSION "* ]] || { echo "The newest release is $newest, so the next one is one of: $next"; exit 1; }
+      - name: Publish the release
+        run: |
+          zip="$MOD-v$VERSION.zip"
+          cp LICENSE "$MOD/"
+          zip -r -X -D "$zip" "$MOD" -x "$MOD/tests/*"
+          sum=$(sha256sum "$zip")
+          sed "s/@ZIP@/$zip/g" .github/release-notes.md > notes.md
+          printf '\n## SHA-256\n\n```\n%s\n```\n' "$sum" >> notes.md
+          echo "$sum"
+          gh release create "v$VERSION" "$zip" --target "$GITHUB_SHA" --title "$NAME v$VERSION" --notes-file notes.md

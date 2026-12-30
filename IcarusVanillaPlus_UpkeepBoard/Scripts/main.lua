@@ -1,5 +1,6 @@
 -- IcarusVanillaPlus_UpkeepBoard
--- Press a key to show or hide the board: which nearby tames, troughs, crop plots and drills need attention.
+-- The menu (F2) shows or hides the board: which nearby tames, generators and drills need attention.
+-- It also opens the settings window (window.lua), where each of the three can be turned off.
 -- It only reads game state on this PC. It changes nothing and sends nothing.
 -- Settings are in IcarusVanillaPlus_UpkeepBoard_settings.txt in ue4ss\Mods (options.lua). These are the defaults.
 
@@ -11,13 +12,10 @@ end
 
 local OPTIONS = {
     { "ENABLED", true, "false turns the whole board off" },
-    { "KEY", "F2", "The key that shows and hides the board: F1-F12 or a letter (UE4SS opens its console with F10)" },
     { "RADIUS_M", 100, "Only things within this many metres are checked" },
     { "TAMES", true, "Check tamed animals: food, water, health" },
-    { "TROUGHS", true, "Check food and water troughs, pet bowls" },
-    { "CROPS", true, "Check crop plots: ready, withered, dry" },
+    { "GENERATORS", true, "Check generators that burn fuel, and water wheels" },
     { "DRILLS", true, "Check deep mining drills, extractors, ice borers" },
-    { "EMPTY_PLOTS", false, "Also list crop plots with nothing planted" },
     { "LOW", 35, "A tame shows in amber at or below this percentage of its maximum" },
     { "CRITICAL", 15, "And in red at or below this percentage" },
     { "MAX_ROWS", 12, "Longest list shown; the rest is counted as \"+N more\"" },
@@ -46,12 +44,14 @@ end
 local Scan = require("scan")
 local Rules = require("rules")
 local Panel = require("panel")
-Scan.log, Panel.log, Scan.debug = log, log, cfg.DEBUG
+local Window = require("window")
+local Bar = require("bar")
+local Menu = require("menu")
+Scan.log, Panel.log, Window.log, Scan.debug = log, log, log, cfg.DEBUG
 
-local TICK_MS = 100          -- how often the key is checked
+local TICK_MS = 100          -- how often to check what to do
 local REFRESH_SECONDS = 1    -- how often the open board re-reads the world
-
-local want = { tame = cfg.TAMES, food = cfg.TROUGHS, water = cfg.TROUGHS, crop = cfg.CROPS, drill = cfg.DRILLS }
+local SLOW_SECONDS = 5       -- the same, when only the slow way of reading works (scan.lua)
 
 local function valid(o) return o ~= nil and o.IsValid ~= nil and o:IsValid() end
 
@@ -65,7 +65,7 @@ local function localController()
     return nil
 end
 
-local pressed = false        -- set by the key bind, handled on the game thread
+local pressed = false        -- set by the menu, handled in the next tick
 local open = false
 local refreshedAt = nil      -- nil means "read the world now"
 local slowest = 0            -- longest read so far, in ms
@@ -91,13 +91,14 @@ local function tick()
     if not open then return Panel.hide(world) end
 
     local pawn = pc.Pawn
-    if not valid(pawn) or pc.bShowMouseCursor == true then   -- dead, loading or in a menu
+    if not valid(pawn) or (pc.bShowMouseCursor == true and not Menu.isOpen() and not Window.isOpen()) then   -- dead, loading or in a menu
         refreshedAt = nil
         return Panel.hide(world)
     end
-    if refreshedAt and now - refreshedAt < REFRESH_SECONDS then return end
+    if refreshedAt and now - refreshedAt < (Scan.slow and SLOW_SECONDS or REFRESH_SECONDS) then return end
     refreshedAt = now
 
+    local want = { tame = cfg.TAMES, generator = cfg.GENERATORS, drill = cfg.DRILLS }
     local l = pawn:K2_GetActorLocation()
     local things = Scan.nearby(pc, l.X, l.Y, l.Z, cfg.RADIUS_M, want)
     local ms = (os.clock() - now) * 1000
@@ -117,9 +118,49 @@ LoopInGameThreadWithDelay(TICK_MS, function()
     end
 end)
 
-if Key[cfg.KEY] then
-    RegisterKeyBind(Key[cfg.KEY], function() pressed = true end)
-    log("loaded, press " .. cfg.KEY .. " to show or hide the board")
-else
-    log("unknown KEY in the settings: " .. tostring(cfg.KEY))
+-- The settings window. While it is closed and nobody asks for it, this does almost nothing.
+Window.get = function(name) return cfg[name] end
+Window.toggle = function(name)
+    cfg[name] = not cfg[name]
+    refreshedAt = nil        -- show the difference at once
+    log(name .. " = " .. tostring(cfg[name]))
+    Options.save(name, cfg[name])
 end
+local windowError = nil
+local function windowTick()
+    if Window.busy() then
+        local ok, err = pcall(function()
+            local pc = localController()
+            Window.update(pc, pc and pc:GetWorld():GetAddress(), pc ~= nil and valid(pc.Pawn))
+        end)
+        if not ok and tostring(err) ~= windowError then
+            windowError = tostring(err)
+            log("settings window error: " .. windowError)
+        end
+    end
+    Menu.setWindow(Window.isOpen())
+end
+if EngineTickAvailable then
+    LoopInGameThreadAfterFrames(1, windowTick)
+else
+    LoopInGameThreadWithDelay(16, windowTick)
+end
+-- These only do something while the window is open.
+pcall(RegisterKeyBind, Key.ESCAPE, Window.requestClose)
+for n, key in ipairs({ Key.ONE, Key.TWO, Key.THREE }) do
+    pcall(RegisterKeyBind, key, function() Window.requestNumber(n) end)
+end
+
+Bar.start()
+Menu.start({ mod = "UpkeepBoard", name = "Nearby upkeep", icon = "upkeep-board", folder = folder, log = log,
+    onKey = function()
+        if not Window.isOpen() then return false end
+        Window.requestClose()
+        return true
+    end,
+    entries = {
+        { id = "board", name = "Nearby upkeep", icon = "upkeep-board",
+            showing = function() return open end, choose = function() pressed = true end },
+        { id = "settings", name = "Upkeep settings", label = "Settings", icon = "settings", choose = Window.requestOpen },
+    } })
+log("loaded, press " .. Menu.key .. " to show or hide the board")

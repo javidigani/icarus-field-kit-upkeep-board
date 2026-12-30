@@ -1,4 +1,4 @@
--- Reads nearby tames, troughs, crop plots and drills into plain Lua tables.
+-- Reads nearby tames, generators and drills into plain Lua tables.
 -- Read-only: it only looks at values the game has already sent to this PC.
 -- A value that can't be read stays nil ("unknown"), so it never causes a false alarm.
 
@@ -6,18 +6,15 @@ local Scan = { log = function(_) end }
 
 -- Class name prefix -> what it is. The first match wins.
 local KINDS = {
-    { "^BP_Pet_Bowl_Food",     "food",  "Pet food bowl" },
-    { "^BP_%a+Bowl_Food",      "food",  "Pet food bowl" },
-    { "^BP_Pet_Bowl_Water",    "water", "Pet water bowl" },
-    { "^BP_%a+Bowl_Water",     "water", "Pet water bowl" },
-    { "^BP_Food_Trough",       "food",  "Food trough" },
-    { "^BP_Water_Trough",      "water", "Water trough" },
-    { "^BP_Crop_Plot",         "crop",  "Crop plot" },
-    { "^BP_PlanterBox",        "crop",  "Planter box" },
-    { "^BP_Deep_Mining_Drill", "drill", "Deep mining drill" },
-    { "^BP_Deep_Mining_Ice",   "drill", "Ice borer" },
-    { "^BP_Extractor",         "drill", "Extractor" },
-    { "^BP_Exotic_Harvester",  "drill", "Exotic harvester" },
+    { "^BP_Generator_",             "generator", "Generator" },
+    { "^BP_Portable_Generator",     "generator", "Portable generator" },
+    { "^BP_Crude_Oil_Power_Gen",    "generator", "Oil generator" },
+    { "^BP_Uranium_Generator",      "generator", "Uranium generator" },
+    { "^BP_WaterWheel_Generator",   "generator", "Water wheel" },
+    { "^BP_Deep_Mining_Drill",      "drill", "Deep mining drill" },
+    { "^BP_Deep_Mining_Ice_Borer",  "drill", "Ice borer" },
+    { "^BP_Extractor",              "drill", "Extractor" },
+    { "^BP_Exotic_Harvester",       "drill", "Exotic harvester" },
     { "^BP_Exotic_Uranium_Collector", "drill", "Uranium collector" },
 }
 
@@ -31,20 +28,43 @@ end
 local function valid(o) return o ~= nil and o.IsValid ~= nil and o:IsValid() end
 
 -- These belong to the game's own code, so they exist as long as the game runs.
-local TAMES, DEPLOYABLES = "/Script/Icarus.IcarusMountCharacter", "/Script/Icarus.Deployable"
+local TAMES, DEPLOYABLES = "IcarusMountCharacter", "Deployable"
 local function engineObject(path)
     local o = StaticFindObject(path)
     if not valid(o) then error("missing " .. path) end
     return o
 end
 
--- The game's own list of the living actors of a class in the current world. Asked for again on
--- every read and never kept: looking up an object the game has deleted by its old name freezes
--- the game for about 50 ms each time, and a kept reference could point to freed memory.
-local function living(context, classPath)
-    local out = {}
+-- The game's own list of the living actors of a class in the current world.
+local function ask(context, classPath)
+    local out, actors = {}, {}
     engineObject("/Script/Engine.Default__GameplayStatics"):GetAllActorsOfClass(context, engineObject(classPath), out)
-    return out
+    for i, elem in ipairs(out) do actors[i] = elem:get() end
+    return actors
+end
+
+-- nil until tried. True when that list can't be used and every object has to be looked through
+-- instead. That is slow, so the board is then read less often.
+Scan.slow = nil
+
+-- Tries the list with a class that always has an actor: the player's own controller.
+local function try(context)
+    local ok, err = pcall(function()
+        for _, a in ipairs(ask(context, "/Script/Engine.PlayerController")) do
+            if a:GetAddress() == context:GetAddress() then return end
+        end
+        error("the list doesn't hold the player's controller")
+    end)
+    Scan.slow = not ok
+    Scan.log(ok and "actor lists: from the game" or "actor lists: full scan, because: " .. tostring(err))
+end
+
+-- Asked for again on every read and never kept: looking up an object the game has deleted by its
+-- old name freezes the game for about 50 ms, and a kept reference could point to freed memory.
+local function living(context, class)
+    if Scan.slow == nil then try(context) end
+    if Scan.slow then return FindAllOf(class) or {} end
+    return ask(context, "/Script/Icarus." .. class)
 end
 
 -- Typed reads. UE4SS returns an empty object, not nil, for a field a class lacks.
@@ -68,15 +88,16 @@ end
 
 local logged = {}
 local function debugOnce(cls, rec)
-    if not Scan.debug or logged[cls] then return end
-    logged[cls] = true
+    local key = cls .. (rec.running == false and " stopped" or "")
+    if not Scan.debug or logged[key] then return end
+    logged[key] = true
     local parts = {}
     for k, v in pairs(rec) do
         if type(v) == "table" then v = "{" .. table.concat(v, " ") .. "}" end
         parts[#parts + 1] = k .. "=" .. tostring(v)
     end
     table.sort(parts)
-    Scan.log("first " .. cls .. ": " .. table.concat(parts, ", "))
+    Scan.log("first " .. key .. ": " .. table.concat(parts, ", "))
 end
 
 ------------------------------------------------------------------------------
@@ -97,63 +118,42 @@ local function slotUse(inv)
     return nil
 end
 
--- Used and total slots over every inventory of an object.
-local function allSlotUse(a)
-    local comp = object(a, "InventoryComponent")
-    if not comp then return nil end
-    local used, total = nil, nil
-    pcall(function()
-        comp.OwnedBehaviours:ForEach(function(_, elem)
-            local inv = elem:get()
-            if not valid(inv) then return end
-            local u, t = slotUse(inv)
-            if u then used, total = (used or 0) + u, (total or 0) + t end
-        end)
-    end)
-    return used, total
-end
-
 ------------------------------------------------------------------------------
 -- One reader per kind. Each fills in the record it is given.
 ------------------------------------------------------------------------------
 local readers = {}
 
-function readers.food(a, r)
-    r.filled = bool(a, "TroughContainsFood")
-    if r.filled == nil then
-        -- The powered trough has no "contains food" flag, so look at its slots.
-        r.powered = bool(a, "HasEnergy")
-        local used = allSlotUse(a)
-        if used then r.filled = used > 0 end
-    end
+-- Whether the switch of a machine is on.
+local function switchedOn(a)
+    local ok, comp = pcall(function() return a:GetComponentByClass(engineObject("/Script/Icarus.ResourceComponent")) end)
+    if ok and valid(comp) then return bool(comp, "bDeviceTurnedOn") end
+    return nil
 end
 
-function readers.water(a, r)
-    r.filled = bool(a, "TroughContainsWater")
-    r.rawFill = num(a, "Fill%")   -- logged only, until its scale is confirmed in game
+-- True or false when the fuel slots could be read. nil for machines without them.
+local function outOfFuel(a)
+    local fuel = object(a, "FuelInventory")
+    local used = fuel and slotUse(fuel)
+    if used then return used == 0 end
+    return nil
 end
 
-function readers.crop(a, r)
-    r.wet = bool(a, "SoilWet")
-    r.states = {}
-    local function add(c)
-        if not valid(c) then return end
-        local s = num(c, "CurrentGrowthState")
-        if not s then return end
-        r.states[#r.states + 1] = s
-        r.crop = r.crop or text(function() return c.CurrentSeed.RowName end)
+function readers.generator(a, r)
+    r.running = bool(a, "bIsDeviceRunning")
+    if r.running ~= false then return end
+    r.on = switchedOn(a)
+    r.noFuel = outOfFuel(a)
+    if r.name == "Water wheel" then
+        pcall(function() r.clogged = a:IsClogged() == true end)
     end
-    pcall(function() a.Cultivations:ForEach(function(key) add(key:get()) end) end)
 end
 
 function readers.drill(a, r)
     r.running = bool(a, "IsActive")
     if r.running ~= false then return end
-    local fuel, ore = object(a, "FuelInventory"), object(a, "OreInventory")
-    if fuel and bool(a, "IsEnergyDrill") ~= true then
-        local used = slotUse(fuel)
-        if used then r.noFuel = used == 0 end
-    end
+    r.on = switchedOn(a)
+    if bool(a, "IsEnergyDrill") ~= true then r.noFuel = outOfFuel(a) end
+    local ore = object(a, "OreInventory")
     if ore then
         local used, total = slotUse(ore)
         if used then r.full = used == total end
@@ -181,10 +181,9 @@ end
 
 ------------------------------------------------------------------------------
 
-local function collect(context, key, classPath, px, py, pz, radiusCm, list, fill)
-    for _, elem in ipairs(living(context, classPath)) do
+local function collect(context, key, class, px, py, pz, radiusCm, list, fill)
+    for _, a in ipairs(living(context, class)) do
         local ok, err = pcall(function()
-            local a = elem:get()
             if not valid(a) then return end
             local l = a:K2_GetActorLocation()
             local dx, dy, dz = l.X - px, l.Y - py, l.Z - pz
@@ -203,7 +202,7 @@ local function collect(context, key, classPath, px, py, pz, radiusCm, list, fill
     end
 end
 
--- context: any object in the current world. want: { tame=bool, food=bool, water=bool, crop=bool, drill=bool }
+-- context: the player's controller. want: { tame=bool, generator=bool, drill=bool }
 function Scan.nearby(context, px, py, pz, radiusM, want)
     local list, radiusCm = {}, radiusM * 100
     if want.tame then
@@ -212,7 +211,7 @@ function Scan.nearby(context, px, py, pz, radiusM, want)
             return readTame(a, cls, r)
         end)
     end
-    if want.food or want.water or want.crop or want.drill then
+    if want.generator or want.drill then
         collect(context, "things", DEPLOYABLES, px, py, pz, radiusCm, list, function(a, cls, r)
             r.kind, r.name = Scan.classify(cls)
             if not r.kind or not want[r.kind] then return false end
