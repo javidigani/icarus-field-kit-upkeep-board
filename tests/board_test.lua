@@ -100,10 +100,11 @@ local function actors(class)
 end
 local FOLDER = { Deployable = "thing", IcarusMountCharacter = "tame", BuildingBase = "building", PlayerController = "controller" }
 local queries, scans = 0, 0
-object("Statics", "/Script/Engine.Default__GameplayStatics", { GetAllActorsOfClass = function(_, context, class, out)
+local listCost = 0
+object("Statics", "/Script/Engine.Default__GameplayStatics", { GetTimeSeconds = function() return now end, GetAllActorsOfClass = function(_, context, class, out)
     if SLOW then error("not here") end
     assert(context:IsValid() and #out == 0)
-    queries = queries + 1
+    queries, now = queries + 1, now + listCost
     for i, o in ipairs(actors(FOLDER[class:GetFullName():match("([^.]+)$")])) do out[i] = { get = function() return o end } end
 end })
 FindAllOf = function(class)
@@ -315,7 +316,7 @@ check("window gone after loading", windowTold, false)
 
 -- Everything else ----------------------------------------------------------------------------------
 local function clear() for path, o in pairs(objects) do if path:find("^/World/[tb][hu]i") then o.kill() end end end
-local function expect(what, want) tick(31); tick(); check(what, boardText(), table.concat(want, "\n")) end
+local function expect(what, want) tick(61); tick(); check(what, boardText(), table.concat(want, "\n")) end
 local function energy(network, supply, active, full) return {
     HasConnectedNetwork = function() return network end, HasConnectedNetworkSupply = function() return supply end,
     IsResourceActive = function() return active end, IsConnectedAndReceivingFullFlow = function() return full end } end
@@ -368,6 +369,23 @@ burner("BP_Brazier_C", 8, "Wood_Torch_Generator", true, "Fuel_Any", inventory("U
 expect("fuel", { "Generator x2 | Fuel 10%, about 25 min | I9 | 1 m", "Generator | Stopped, no fuel | I9 | 3 m",
     "Smoker | Fuel x3, about 6 min | I9 | 7 m", "Campfire | Wood x20, about 20 min | I9 | 4 m",
     "Nuclear Reactor | Last fuel, about 1 h 30 min | I9 | 6 m" })
+clear()
+-- An alteration makes this one burn a quarter slower. The board notices after a minute.
+local pit = inventory("Coal_Ore:7=1")
+burner("BP_Firepit_C", 1, "Basic_Energy_Generator", true, "Fuel_Any", pit, "Coal_Ore:9=600000")
+tick(6); tick(1)
+check("by the tables", boardText(), "Firepit | Coal Ore x1, about 8 min | I9 | 1 m")
+local comp = nil      -- the newest one
+for path, o in pairs(objects) do
+    if path:find("^part") and o:GetFullName():find("^GeneratorComponent") and (not comp or o:GetAddress() > comp:GetAddress()) then comp = o end
+end
+for second = 1, 70 do
+    comp.CurrentTransmutationItem = item("Coal_Ore:9=" .. 600000 - second * 1875)
+    tick(0.9); tick(0.1)
+end
+check("by what it really burns", boardText(), "Firepit | Coal Ore x1, about 9 min | I9 | 1 m")
+burner("BP_Brazier_C", 8, "Wood_Torch_Generator", true, "Fuel_Any", inventory("Unheard_Of:7=2"))
+tick(6); tick(1)
 check("a fuel that isn't known", select(2, boardText()):find("(1 could not be read)", 1, true) ~= nil, true)
 
 clear()
@@ -381,14 +399,17 @@ worn("building", "BP_Building_Wall_C", 9, 1000, 1000)
 local wide = "Building pieces x30 | Durability 70%% | I9 | 11 m"
 expect("durability", { "Odd Thing | Durability 1% | I9 | 4 m", "Wooden Chair x2 | Durability 30% | I9 | 1 m",
     (wide:gsub("%%%%", "%%")) })
-if not SLOW then      -- a big base is read in small steps, with the clock running
+if not SLOW then      -- a big base: the list alone takes longer than a step should, and reading takes time
+    for m = 1, 400 do worn("building", "BP_Building_Wall_C", 50, 500, 1000) end
     local clock, before = 0, queries
     os.clock = function() clock = clock + 0.0005; return now + clock end
-    tick(31)
-    check("not finished in one step", queries - before >= 2, true)
-    for _ = 1, 60 do tick() end
-    check("the same after many steps", boardText():find(wide) ~= nil, true)
-    os.clock = function() return now end
+    listCost = 0.02
+    tick(61)
+    check("not finished in one step", queries - before, 2)
+    check("the old rows stay meanwhile", boardText():find(wide) ~= nil, true)
+    for _ = 1, 15 do tick() end
+    check("finished soon after", boardText():find("Building pieces x430 | Durability 50%", 1, true) ~= nil, true)
+    os.clock, listCost = function() return now end, 0
 end
 keys[9]()
 for path, o in pairs(objects) do if path:find("^/World/building") then o.kill() end end

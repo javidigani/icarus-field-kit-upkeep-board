@@ -59,7 +59,7 @@ local TICK_MS = 100          -- how often to check what to do
 local REFRESH_SECONDS = 1    -- how often the open board re-reads the world
 local WHOLE_MAP_SECONDS = 5  -- the same, for the whole map
 local SLOW_SECONDS = 5       -- the same, when only the slow way of reading works (scan.lua)
-local BUILDINGS_SECONDS = 30 -- how often building pieces are read, because there can be thousands
+local BUILDINGS_SECONDS = 60 -- how often building pieces are read, because there can be thousands
 local STEP_SECONDS = 0.004   -- longest time in one frame to spend on reading
 
 local function valid(o) return o ~= nil and o.IsValid ~= nil and o:IsValid() end

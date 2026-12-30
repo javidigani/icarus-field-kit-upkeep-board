@@ -273,10 +273,32 @@ function readers.powered(a, r, _, item)
     readStore(a, r, item)
 end
 
--- For everything that burns fuel: what is left and for how long. The rate is the game's own, but
--- talents and the like can change it, so the time is an estimate.
-local burning = {}      -- by address: the units seen first, to compare the real rate in the log
-local function readFuel(a, r, cls)
+-- How fast things really burn. The game's tables have a rate for each kind, but an alteration such
+-- as "Efficiency" slows a single one down, so the real rate is worked out from what goes missing
+-- while the board is open.
+local MEASURE_SECONDS, FORGET_SECONDS = 60, 20
+local burning = {}      -- by address: { cls, first units and time, last units and time }
+-- time: of the game, which stands still while it is paused.
+local function burnRate(a, cls, units, time, rate)
+    if not time then return rate end
+    local key = a:GetAddress()
+    local b = burning[key]
+    if not b or b.cls ~= cls or units > b.last or time < b.seen or time - b.seen > FORGET_SECONDS then
+        burning[key] = { cls = cls, units = units, at = time, last = units, seen = time }
+        return rate
+    end
+    b.last, b.seen = units, time
+    if time - b.at < MEASURE_SECONDS or units >= b.units then return rate end
+    local real = (b.units - units) / (time - b.at)
+    if Scan.debug and not logged["burn " .. cls] then
+        logged["burn " .. cls] = true
+        Scan.log(string.format("%s burns %.3f units a second, expected %.3f", cls, real, rate))
+    end
+    return real
+end
+
+-- For everything that burns fuel: what is left and for how long.
+local function readFuel(a, r, cls, time)
     local c = component(a, "GeneratorComponent")
     local rate = Data.BURN[rowOf(c) or ""]
     if not rate or bool(c, "bGeneratorActive") ~= true then return end
@@ -307,20 +329,9 @@ local function readFuel(a, r, cls)
         local item, numbers = itemOf(c.CurrentTransmutationItem)
         if item and Data.UNITS[item] then units = units + (numbers[UNITS_LEFT] or 0) end
     end)
-    f.seconds = units / rate
+    f.seconds = units / burnRate(a, cls, units, time, rate)
     if max > 0 then f.level = level / max end
     if count > 0 then f.count, f.item = count, kinds == 1 and Scan.nameOf(one) or "Fuel" end
-
-    if not Scan.debug or logged["burn " .. cls] then return end
-    local key, now = a:GetAddress(), os.clock()
-    local first = burning[key]
-    if not first or units > first.units then
-        burning[key] = { units = units, at = now }
-    elseif now - first.at >= 60 and units < first.units then
-        logged["burn " .. cls] = true
-        Scan.log(string.format("%s burns %.3f units a second, expected %.3f, current rate %s", cls,
-            (first.units - units) / (now - first.at), rate, tostring(num(c, "CurrentGenerationRate"))))
-    end
 end
 
 -- The condition of something, when it isn't like new. nil when it is, or when it isn't known.
@@ -380,7 +391,8 @@ end
 
 -- Fills in the record of one deployable. Returns false when there is nothing to say about it.
 -- k: what is known about its class, shared by all of the class in one read.
-local function readThing(a, k, r, want, host)
+local function readThing(a, k, r, job, host)
+    local want = job.want
     if not k.checked then
         k.checked = true
         k.uses = Data.USES[rowOf(component(a, "ResourceComponent")) or ""]
@@ -394,7 +406,7 @@ local function readThing(a, k, r, want, host)
         readers[k.kind](a, r, k.cls, item)
         if r.kind ~= "nature" or r.running == false then readSupply(a, r, k.uses, host) end
     end
-    if want.fuel and k.burns then readFuel(a, r, k.cls) end
+    if want.fuel and k.burns then readFuel(a, r, k.cls, job.time) end
     if want.damage then r.damage = damage(a) end
     if not (r.kind or r.fuel or r.damage) then return false end
     item = item or text(function() return a.ItemData.ItemStaticData.RowName end)
@@ -426,7 +438,7 @@ local function readOne(a, pass, job, host)
     end
     if k.skip then return end
     local r = {}
-    if pass.fill(a, k, r, job.want, host) == false then return end
+    if pass.fill(a, k, r, job, host) == false then return end
     local l, where = a:K2_GetActorLocation(), job.where
     if l.X == 0 and l.Y == 0 and l.Z == 0 then return end   -- packed up in an inventory
     local dx, dy, dz = l.X - where.x, l.Y - where.y, l.Z - where.z
@@ -437,6 +449,7 @@ local function readOne(a, pass, job, host)
     job.list[#job.list + 1] = r
 end
 
+local MIN_ITEMS = 50      -- a step always gets this far, however slow the PC is
 local MACHINES = { "generator", "nature", "drill", "water", "powered", "fuel", "damage" }
 
 -- Starts a read. where: { x, y, z, map = name of the map, radius = in cm, or nil for the whole map }.
@@ -459,11 +472,19 @@ end
 -- frame. Returns true when it is done; the records are then in job.list. context: the player's
 -- controller. host: whether this PC runs the world.
 function Scan.step(context, job, host, seconds)
-    local stop = os.clock() + seconds
+    local started = os.clock()
+    local ok, time = pcall(function()
+        return engineObject("/Script/Engine.Default__GameplayStatics"):GetTimeSeconds(context)
+    end)
+    job.time = ok and type(time) == "number" and time or nil
     while job.passes[1] do
         local pass = job.passes[1]
-        -- The list is asked for again in every step, because objects may be gone by now.
+        -- The list is asked for again in every step, because objects may be gone by now. In a big
+        -- base the list alone takes a while, so then as much time goes to reading what is on it.
+        local before = os.clock()
         local get, n = living(context, pass.class)
+        local now = os.clock()
+        local stop, from = math.max(started + seconds, now + (now - before)), pass.at
         while pass.at <= n do
             local ok, err = pcall(function() readOne(get(pass.at), pass, job, host) end)
             if not ok and not logged["!" .. pass.name] then
@@ -471,7 +492,7 @@ function Scan.step(context, job, host, seconds)
                 Scan.log("could not read one of the " .. pass.name .. ": " .. tostring(err))
             end
             pass.at = pass.at + 1
-            if not Scan.slow and os.clock() >= stop and pass.at <= n then return false end
+            if not Scan.slow and pass.at - from >= MIN_ITEMS and os.clock() >= stop and pass.at <= n then return false end
         end
         table.remove(job.passes, 1)
     end

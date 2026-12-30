@@ -19,7 +19,7 @@ A base upkeep mod for the Steam game **Icarus** that lists nearby hungry animals
 
 If you joined somebody else's game or a dedicated server, the game sends your PC placed things only up to about 500 m away. Your range can be the whole map, but far-away machines then only show for the player who hosts. Tames show from anywhere. How much electricity and water flows is also only known to the host, so others see a missing cable or pipe, but not a network that is too weak.
 
-The time until empty is an estimate. It is worked out from the fuel that is left and the game's own burn rates, and doesn't know about talents or other bonuses that change them. Fuel that reaches a machine through a pipe isn't counted.
+The time until empty is an estimate. It is worked out from the fuel that is left and the game's own burn rates. Once the board has been open for a minute, it uses the rate it sees instead, so upgrades such as Efficiency count too. Fuel that reaches a machine through a pipe isn't counted.
 
 It only reads game state. It does not change any game file or save data. It works on its own and needs no other mod except UE4SS.
 
@@ -133,7 +133,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 - **"loaded, press F2 to show or hide the board"** means the mod started.
 - **"first BP_..."** shows the raw values read from the first object of each type.
 - **"slowest step so far"** says how long the board took in one go. A big base is read in several steps.
-- **"burns ... units a second, expected ..."** compares the real fuel use with the one the time is worked out from.
+- **"burns ... units a second, expected ..."** compares the real fuel use with the one in the game's tables.
 - **"can't use KEY = ..."** means the key in `IcarusVanillaPlus_menu.txt` isn't one UE4SS knows. The menu then opens with F2.
 - **"can't use ..."** names a setting with a value that doesn't fit. The board uses the default for it.
 - **"could not be read"** on the board itself means the game has not sent that value to your PC, so the mod can't tell whether the thing needs attention.
@@ -162,7 +162,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | `docs/` | Interactive simulation of the board, see [docs/README.md](docs/README.md) |
 | `.github/` | Publishes a release with the mod's zip, started by hand from the Actions tab |
 
-Tested with Icarus 3.1.1 and UE4SS v4.0.0: the board, the settings window, tames, and generators and drills that run or are switched off. Wind and solar power, pumps, other machines, fuel and durability have not been confirmed in game yet, and neither has a dedicated server.
+Tested with Icarus 3.1.1 and UE4SS v4.0.0, by a player who hosts. A dedicated server has not been confirmed yet.
 
 ## How does this mod control performance impact and lag?
 
@@ -171,7 +171,7 @@ Icarus can lag on its own, so this mod is built to stay out of the way:
 - **Client-side only.** It runs on your PC and sends nothing to the server or other players. It can't add server lag or network traffic, and a dedicated server needs nothing installed.
 - **Almost nothing runs while the board is hidden.** It reads nothing from the world until you show it.
 - **It asks the game for its own list.** Scanning every object in the game, or looking for one that no longer exists, is what usually causes hitches in UE4SS mods. This mod asks the game for the tames and placed things that exist right now, and keeps no list of its own. One full scan is left: the first time you open the board in a world, to pick up the game's fonts, so that first press may hitch briefly.
-- **An open board is read once a second,** or every five seconds for the whole map. Never per frame. A big base is read in small steps, so that no single frame takes long, and building pieces only every 30 seconds. Hiding the board stops the reading.
+- **An open board is read once a second,** or every five seconds for the whole map. Never per frame. A big base is read in small steps, so that no single frame takes long, and building pieces only every minute. Hiding the board stops the reading.
 - **The menu costs almost nothing while it is closed.** Each frame it only looks whether you pressed the key or chose something. Its pictures are loaded when you first open it in a world.
 - **Read-only.** It never changes game state or save data.
 - **Parts can be turned off.** Each group has its own checkbox in the settings window, and a smaller range means fewer things are read in detail.
