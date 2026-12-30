@@ -5,6 +5,11 @@
 #   major     a change that breaks something for players, such as saved data or settings that are lost
 #   minor     a new feature
 #   revision  fixes only
+# An experimental mod stays at major version 0. With 1.0.0 it becomes a standard mod.
+#
+# A test version is made from any branch, for the version it will become. It is numbered by itself, such
+# as 1.3.0-test.2. Test versions and experimental mods only show for players who switch on
+# "Get test versions" in the mod manager.
 name: Release
 on:
   workflow_dispatch:
@@ -12,6 +17,10 @@ on:
       version:
         description: Version (major.minor.revision), one step up from the newest release
         required: true
+      test:
+        description: Test version, only for players who get those
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -22,6 +31,7 @@ jobs:
       MOD: IcarusVanillaPlus_UpkeepBoard
       NAME: Icarus Vanilla+ Upkeep Board
       VERSION: ${{ inputs.version }}
+      TEST: ${{ inputs.test }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -30,18 +40,26 @@ jobs:
         run: |
           number='(0|[1-9][0-9]*)'
           [[ "$VERSION" =~ ^$number\.$number\.$number$ ]] || { echo "Write the version like 1.0.0"; exit 1; }
-          newest=$(gh release list --limit 1000 --json tagName --jq '.[].tagName' | sed 's/^v//' | sort -V | tail -1)
-          [[ -n "$newest" ]] || exit 0
-          IFS=. read -r major minor revision <<< "$newest"
-          next="$((major + 1)).0.0 $major.$((minor + 1)).0 $major.$minor.$((revision + 1))"
-          [[ " $next " == *" $VERSION "* ]] || { echo "The newest release is $newest, so the next one is one of: $next"; exit 1; }
+          newest=$(gh release list --limit 1000 --json tagName --jq '.[].tagName' | sed '/-/d; s/^v//' | sort -V | tail -1)
+          if [[ -n "$newest" ]]; then
+            IFS=. read -r major minor revision <<< "$newest"
+            next="$((major + 1)).0.0 $major.$((minor + 1)).0 $major.$minor.$((revision + 1))"
+            [[ " $next " == *" $VERSION "* ]] || { echo "The newest release is $newest, so the next one is one of: $next"; exit 1; }
+          fi
+          if [[ "$TEST" == true ]]; then
+            last=$(gh release list --limit 1000 --json tagName --jq '.[].tagName' | sed -n "s/^v$VERSION-test\.//p" | sort -n | tail -1)
+            VERSION="$VERSION-test.$((${last:-0} + 1))"
+          fi
+          echo "RELEASE=$VERSION" >> "$GITHUB_ENV"
       - name: Publish the release
         run: |
-          zip="$MOD-v$VERSION.zip"
+          zip="$MOD-v$RELEASE.zip"
           cp LICENSE "$MOD/"
           zip -r -X -D "$zip" "$MOD" -x "$MOD/tests/*"
           sum=$(sha256sum "$zip")
           sed "s/@ZIP@/$zip/g" .github/release-notes.md > notes.md
           printf '\n## SHA-256\n\n```\n%s\n```\n' "$sum" >> notes.md
           echo "$sum"
-          gh release create "v$VERSION" "$zip" --target "$GITHUB_SHA" --title "$NAME v$VERSION" --notes-file notes.md
+          kind=()
+          case "$RELEASE" in *-test.* | 0.*) kind=(--prerelease) ;; esac
+          gh release create "v$RELEASE" "$zip" "${kind[@]}" --target "$GITHUB_SHA" --title "$NAME v$RELEASE" --notes-file notes.md
