@@ -1,17 +1,18 @@
--- The settings window: a checkbox for each group of things on the board, built at runtime from
+-- The settings window: what the board checks and how far away, built at runtime from
 -- plain UMG widgets in the style of the game's own panels. While it is open the mouse belongs to
 -- the window, through the same calls the game uses for its own menus (PushUIInput and PopUIInput),
 -- so clicks don't reach the game. Every row also has a number key.
 
 local Fonts = require("fonts")
 
--- get(name) and toggle(name) come from main.lua.
-local Window = { log = function(_) end, get = nil, toggle = nil }
+-- get(name) and set(name, value) come from main.lua.
+local Window = { log = function(_) end, get = nil, set = nil }
 
 local ROWS = {
     { key = "TAMES",      text = "Tames: food, water and health" },
     { key = "GENERATORS", text = "Generators: stopped or out of fuel" },
     { key = "DRILLS",     text = "Drills, extractors and ice borers: stopped" },
+    { key = "RADIUS_M",   text = "Range", choices = { { 100, "100 m" }, { 500, "500 m" }, { 0, "Full map" } } },
 }
 
 local FONT_SIZE, TITLE_SIZE, SMALL_SIZE = 14, 16, 11
@@ -123,7 +124,7 @@ local function checkbox(tree, str, keyHint)
     local line = construct("HorizontalBox", tree)
     addTo(line, square)
     addTo(line, text, pad(12, 0, 24, 0), true)
-    addTo(line, label(tree, keyHint, "body", FONT_SIZE, MUTED))
+    if keyHint then addTo(line, label(tree, keyHint, "body", FONT_SIZE, MUTED)) end
     local row = block(tree, ROW, pad(12, 7, 14, 7), line)
 
     local cb = construct("CheckBox", tree)
@@ -159,13 +160,29 @@ local function build(pc)
 
     local u = { widget = widget, boxes = {} }
     local list = construct("VerticalBox", tree)
-    for i, row in ipairs(ROWS) do
-        local b = checkbox(tree, row.text, tostring(i))
-        b.key, b.shown = row.key, Window.get(row.key)
+    -- wanted: whether it should be checked. click: what a click does.
+    local function addBox(b, wanted, click)
+        b.wanted, b.click, b.shown = wanted, click, wanted()
         b.cb:SetIsChecked(b.shown)
         paint(b)
-        u.boxes[i] = b
-        list:AddChildToVerticalBox(b.cb):SetPadding(pad(0, 0, 0, 5))
+        u.boxes[#u.boxes + 1] = b
+        return b.cb
+    end
+    for i, row in ipairs(ROWS) do
+        local line
+        if row.choices then
+            line = construct("HorizontalBox", tree)
+            addTo(line, label(tree, row.text, "body", FONT_SIZE, CREAM), pad(12, 0, 16, 0), true)
+            for _, choice in ipairs(row.choices) do
+                addTo(line, addBox(checkbox(tree, choice[2]), function() return Window.get(row.key) == choice[1] end,
+                    function() Window.set(row.key, choice[1]) end), pad(5, 0, 0, 0))
+            end
+            addTo(line, label(tree, tostring(i), "body", FONT_SIZE, MUTED), pad(14, 0, 14, 0))
+        else
+            line = addBox(checkbox(tree, row.text, tostring(i)), function() return Window.get(row.key) end,
+                function() Window.set(row.key, not Window.get(row.key)) end)
+        end
+        list:AddChildToVerticalBox(line):SetPadding(pad(0, 0, 0, 5))
     end
 
     local hint = "Click a row or press its number."
@@ -227,17 +244,26 @@ end
 local function applyInput()
     if not ui.widget:IsInViewport() then error("the game removed it") end
     for _, n in ipairs(pressedNumbers) do
-        if ROWS[n] then Window.toggle(ROWS[n].key) end
+        local row = ROWS[n]
+        if row.choices then      -- the next one
+            local at = 0
+            for i, choice in ipairs(row.choices) do if choice[1] == Window.get(row.key) then at = i end end
+            Window.set(row.key, row.choices[at % #row.choices + 1][1])
+        else
+            Window.set(row.key, not Window.get(row.key))
+        end
     end
     for _, b in ipairs(ui.boxes) do
         local now = b.cb:IsChecked()
         if now ~= b.shown then
             b.shown = now
             if not ui.clicked then ui.clicked = true; Window.log("mouse click received") end
-            Window.toggle(b.key)
+            b.click()
         end
-        -- Show the result of clicks and keys.
-        local wanted = Window.get(b.key)
+    end
+    -- Show the result of clicks and keys. A click on the current range checks it again.
+    for _, b in ipairs(ui.boxes) do
+        local wanted = b.wanted()
         if b.shown ~= wanted then b.shown = wanted; b.cb:SetIsChecked(wanted) end
         paint(b)
     end

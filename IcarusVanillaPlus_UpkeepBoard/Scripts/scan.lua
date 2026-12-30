@@ -1,4 +1,4 @@
--- Reads nearby tames, generators and drills into plain Lua tables.
+-- Reads tames, generators and drills into plain Lua tables.
 -- Read-only: it only looks at values the game has already sent to this PC.
 -- A value that can't be read stays nil ("unknown"), so it never causes a false alarm.
 
@@ -166,7 +166,6 @@ local function speciesName(cls)
 end
 
 local function readTame(a, cls, r)
-    if cls:find("SpeederBike", 1, true) then return false end   -- a mount to the game, but it needs no care
     if bool(a, "bIsWildTame") then return false end
     local st = object(a, "ActorState")
     if st and num(st, "CurrentAliveState") == 1 then return false end   -- dead
@@ -181,18 +180,48 @@ end
 
 ------------------------------------------------------------------------------
 
-local function collect(context, key, class, px, py, pz, radiusCm, list, fill)
+-- The square of the game's own map grid, such as "O10": 504 m wide, letters along X from the
+-- west, numbers along Y from the north. nil on a map whose size isn't known.
+local CELL = 50400
+local HALF_SIZE = { { "^Outpost_013", 151200 }, { "^Outpost_", 100800 }, { "^Terrain_", 403200 } }
+local function cellAt(map, x, y)
+    for _, h in ipairs(HALF_SIZE) do
+        if map:find(h[1]) then
+            local column, row = (x + h[2]) // CELL, (y + h[2]) // CELL
+            local last = 2 * h[2] // CELL - 1
+            if column < 0 or row < 0 or column > last or row > last then return nil end
+            return string.char(65 + math.floor(column)) .. math.floor(row + 1)
+        end
+    end
+    return nil
+end
+
+-- where: { x, y, z, map = name of the map, radius = in cm, or nil for the whole map }.
+-- kindOf(class name) gives the kind and name of what to read, or nil.
+local function collect(context, key, class, where, list, kindOf, fill)
+    local known = {}      -- by class, so that each class name is read only once
     for _, a in ipairs(living(context, class)) do
         local ok, err = pcall(function()
             if not valid(a) then return end
+            local c = a:GetClass()
+            local address = c:GetAddress()
+            local k = known[address]
+            if not k then
+                local cls = c:GetFName():ToString()
+                k = { cls = cls }
+                k.kind, k.name = kindOf(cls)
+                known[address] = k
+            end
+            if not k.kind then return end
             local l = a:K2_GetActorLocation()
-            local dx, dy, dz = l.X - px, l.Y - py, l.Z - pz
+            if l.X == 0 and l.Y == 0 and l.Z == 0 then return end   -- packed up in an inventory
+            local dx, dy, dz = l.X - where.x, l.Y - where.y, l.Z - where.z
             local d2 = dx * dx + dy * dy + dz * dz
-            if d2 > radiusCm * radiusCm then return end
-            local cls = a:GetClass():GetFName():ToString()
-            local r = { dist = math.floor(math.sqrt(d2) / 100 + 0.5) }
-            if fill(a, cls, r) == false then return end
-            debugOnce(cls, r)
+            if where.radius and d2 > where.radius * where.radius then return end
+            local r = { kind = k.kind, name = k.name, dist = math.floor(math.sqrt(d2) / 100 + 0.5),
+                cell = cellAt(where.map, l.X, l.Y) }
+            if fill(a, k.cls, r) == false then return end
+            debugOnce(k.cls, r)
             list[#list + 1] = r
         end)
         if not ok and not logged["!" .. key] then
@@ -203,20 +232,19 @@ local function collect(context, key, class, px, py, pz, radiusCm, list, fill)
 end
 
 -- context: the player's controller. want: { tame=bool, generator=bool, drill=bool }
-function Scan.nearby(context, px, py, pz, radiusM, want)
-    local list, radiusCm = {}, radiusM * 100
+function Scan.read(context, where, want)
+    local list = {}
     if want.tame then
-        collect(context, "tames", TAMES, px, py, pz, radiusCm, list, function(a, cls, r)
-            r.kind = "tame"
-            return readTame(a, cls, r)
-        end)
+        collect(context, "tames", TAMES, where, list, function(cls)
+            -- A speeder bike is a mount to the game, but it needs no care.
+            return not cls:find("SpeederBike", 1, true) and "tame" or nil
+        end, readTame)
     end
     if want.generator or want.drill then
-        collect(context, "things", DEPLOYABLES, px, py, pz, radiusCm, list, function(a, cls, r)
-            r.kind, r.name = Scan.classify(cls)
-            if not r.kind or not want[r.kind] then return false end
-            readers[r.kind](a, r)
-        end)
+        collect(context, "things", DEPLOYABLES, where, list, function(cls)
+            local kind, name = Scan.classify(cls)
+            if want[kind] then return kind, name end
+        end, function(a, _, r) readers[r.kind](a, r) end)
     end
     return list
 end

@@ -28,7 +28,7 @@ local function object(class, path, fields)
     local methods = {
         IsValid = function() return not dead end, GetAddress = function() return address end,
         GetFullName = function() return class .. " " .. path end, GetFName = function() return str(path) end,
-        GetClass = function() return { GetFName = function() return str(class) end } end,
+        GetClass = function() return { GetFName = function() return str(class) end, GetAddress = function() return class end } end,
         kill = function() dead = true end,
     }
     local o = setmetatable({}, { __newindex = f, __index = function(_, k)
@@ -77,10 +77,11 @@ StaticFindObject = function(path)
 end
 
 local pawn = object("Pawn", "pawn", { K2_GetActorLocation = function() return { X = 0, Y = 0, Z = 0 } end })
-local world, loading, pushed = 77, false, 0
+local world, map, host, loading, pushed = 77, "Terrain_016", true, false, 0
 local pc
 pc = object("PC", "/World/controller", { Pawn = pawn, bShowMouseCursor = false,
-    GetWorld = function() return { GetAddress = function() return world end } end,
+    GetWorld = function() return { GetAddress = function() return world end, GetFName = function() return str(map) end } end,
+    HasAuthority = function() return host end,
     PushUIInput = function() pushed = pushed + 1; pc.bShowMouseCursor = true end,
     PopUIInput = function() pushed = pushed - 1; pc.bShowMouseCursor = pushed > 0 end })
 
@@ -119,7 +120,7 @@ local board, frame, keys, logs = nil, nil, {}, {}
 LoopInGameThreadWithDelay = function(_, fn) board = fn end
 LoopInGameThreadAfterFrames = function(_, fn) frame = fn end
 EngineTickAvailable = true
-Key = { ESCAPE = "esc", ONE = 1, TWO = 2, THREE = 3 }
+Key = { ESCAPE = "esc", ONE = 1, TWO = 2, THREE = 3, FOUR = 4 }
 RegisterKeyBind = function(key, fn) keys[key] = fn end
 print = function(s) logs[#logs + 1] = s end
 
@@ -192,6 +193,14 @@ thing("BP_Deep_Mining_Drill_Biofuel_C", 40, { IsActive = false, IsEnergyDrill = 
     FuelInventory = inventory("None"), OreInventory = inventory("Iron", "None") })
 thing("BP_Extractor_Electric_C", 41, { IsActive = false, IsEnergyDrill = true, OreInventory = inventory("Iron", "Iron") })
 thing("BP_Deep_Mining_Drill_Electric_C", 42, { IsActive = true })
+-- Two more generators at the same place, one of them across a border of the map's grid, and one far
+-- away at a place whose cell is known from the game's own map. The last one is in somebody's bag.
+thing("BP_Generator_C", 30, { bIsDeviceRunning = false, FuelInventory = inventory("None") })
+local across = thing("BP_Generator_C", 30, { bIsDeviceRunning = false, FuelInventory = inventory("None") })
+across.K2_GetActorLocation = function() return { X = 3000, Y = -10, Z = 0 } end
+local far = thing("BP_Generator_C", 0, { bIsDeviceRunning = false, FuelInventory = inventory("None") })
+far.K2_GetActorLocation = function() return { X = 344400, Y = 51500, Z = 0 } end
+thing("BP_Generator_C", 0, { bIsDeviceRunning = false, FuelInventory = inventory("None") })
 
 -- The tests ---------------------------------------------------------------------------------------
 write(SETTINGS, "# mine\r\nTROUGHS = true\r\nDRILLS = true   # keep\r\nRADIUS_M = 100\r\n")
@@ -202,10 +211,11 @@ check("nothing is read while hidden", queries + scans + #widgets, 0)
 
 choose("board")
 check("rows", boardText(), table.concat({
-    "Bess | Food 10% | 10 m", "Generator | Stopped, no fuel | 20 m", "Deep mining drill | Stopped, no fuel | 40 m",
-    "Extractor | Stopped, no free slot | 41 m", "Horse | Food 30% | 7 m", "Uranium generator | Stopped | 23 m",
-    "Water wheel | Stopped, clogged | 24 m", "Portable generator | Switched off | 22 m" }, "\n"))
-check("foot", select(2, boardText()), "Checked 3 tames, 6 generators, 3 drills within 100 m (1 could not be read)")
+    "Bess | Food 10% | I9 | 10 m", "Generator x2 | Stopped, no fuel | I9 | 20 m", "Generator | Stopped, no fuel | I8 | 30 m",
+    "Deep mining drill | Stopped, no fuel | I9 | 40 m", "Extractor | Stopped, no free slot | I9 | 41 m",
+    "Horse | Food 30% | I9 | 7 m", "Uranium generator | Stopped | I9 | 23 m",
+    "Water wheel | Stopped, clogged | I9 | 24 m", "Portable generator | Switched off | I9 | 22 m" }, "\n"))
+check("foot", select(2, boardText()), "Checked 3 tames, 8 generators, 3 drills within 100 m (1 could not be read)")
 check("the way it reads", SLOW and scans > 0 or queries > 0, true)
 
 for _ = 1, 50 do tick() end
@@ -233,7 +243,7 @@ local MINE = "# mine\r\nTROUGHS = true\r\nDRILLS = false   # keep\r\nRADIUS_M = 
 check("saved, the rest untouched", read(SETTINGS):sub(1, #MINE), MINE)
 local boxes = {}
 for _, w in ipairs(widgets) do if w:GetFullName():find("^CheckBox") then boxes[#boxes + 1] = w end end
-check("a box for each group", #boxes, 3)
+check("a box for each group and each range", #boxes, 6)
 check("the box follows the key", boxes[3]:IsChecked(), false)
 boxes[1]:SetIsChecked(false)
 tick(); tick()
@@ -241,12 +251,39 @@ check("tames gone", boardText():find("Horse"), nil)
 keys[2]()
 tick(); tick()
 check("all off", select(2, boardText()), "Everything is turned off in the settings")
+keys[1](); keys[2](); keys[3]()
+
+-- The range.
+tick(); tick()
+check("100 m is chosen", boxes[4]:IsChecked() and not boxes[5]:IsChecked() and not boxes[6]:IsChecked(), true)
+boxes[5]:SetIsChecked(true)
+tick(); tick()
+check("only one range", boxes[4]:IsChecked() or boxes[6]:IsChecked(), false)
+check("500 m", boardText():find("Far | Food 1%%, water 1%% | I9 | 500 m") ~= nil, true)
+check("not further", boardText():find("O10"), nil)
+boxes[5]:SetIsChecked(false)
+tick(); check("the chosen range stays", boxes[5]:IsChecked(), true)
+keys[4]()
+tick(); tick()
+check("full map", boardText():find("Generator | Stopped, no fuel | O10 | 3482 m") ~= nil, true)
+check("full map, foot", select(2, boardText()), "Checked 3 tames, 9 generators, 3 drills on the whole map (1 could not be read)")
+check("range saved", read(SETTINGS):find("RADIUS_M = 0\r\n", 1, true) ~= nil, true)
+host = false; tick(6)
+check("a guest is told", select(2, boardText()):match("\n(.*)"), "Machines more than about 500 m away only show for the host")
+host, map = true, "SomewhereNew"; tick(6)
+check("no cell on an unknown map", boardText():find("Horse | Food 30%% |  | 7 m") ~= nil, true)
+map = "Outpost_002"; tick(6)
+check("cells of an outpost", boardText():find("Horse | Food 30%% | C3 | 7 m") ~= nil, true)
+map = "Terrain_016"
+keys[4]()
+tick(); tick()
+check("back to 100 m", select(2, boardText()):find("within 100 m") ~= nil, true)
 check("F2 belongs to the window", menu.onKey(), true)
 tick()
 check("closed", shown("UPKEEP SETTINGS"), nil)
 check("mouse given back", pushed, 0)
 check("F2 opens the menu again", menu.onKey(), false)
-choose("settings"); keys[1](); keys[2](); keys[3](); tick()
+choose("settings")
 keys.esc(); tick(); tick()
 check("Esc closes it", shown("UPKEEP SETTINGS"), nil)
 check("all on again", select(2, read(SETTINGS):gsub("= false", "")), 0)

@@ -51,16 +51,17 @@ local LABELS = {
     { "tame", "tame", "tames" }, { "generator", "generator", "generators" }, { "drill", "drill", "drills" },
 }
 
--- records (from scan.lua) -> { rows = {{name, status, sev, dist}}, more = n, checked = "text" }
-function Rules.board(records, cfg)
+-- records (from scan.lua) -> { rows = {{name, status, sev, cell, dist}}, more = n, checked = "text" }
+-- cfg.RADIUS_M is 0 for the whole map. guest: true for a player who joined somebody else's game.
+function Rules.board(records, cfg, guest)
     local groups, order, counts, unknown = {}, {}, {}, 0
     for _, r in ipairs(records) do
         local known = checks[r.kind](r, cfg, function(sev, status)
             local name = r.name
-            local key = name .. "|" .. status
+            local key = name .. "|" .. status .. "|" .. (r.cell or "")   -- one row for each map cell
             local g = groups[key]
             if not g then
-                g = { base = name, status = status, sev = sev, dist = r.dist, n = 0 }
+                g = { base = name, status = status, sev = sev, cell = r.cell or "", dist = r.dist, n = 0 }
                 groups[key] = g
                 order[#order + 1] = g
             end
@@ -75,13 +76,13 @@ function Rules.board(records, cfg)
     table.sort(order, function(a, b)
         if a.sev ~= b.sev then return a.sev > b.sev end
         if a.dist ~= b.dist then return a.dist < b.dist end
-        return a.base .. a.status < b.base .. b.status
+        return a.base .. a.status .. a.cell < b.base .. b.status .. b.cell
     end)
     local rows = {}
     for i = 1, math.min(#order, cfg.MAX_ROWS) do
         local g = order[i]
         rows[i] = { name = g.n > 1 and (g.base .. " x" .. g.n) or g.base,
-                    status = g.status, sev = g.sev, dist = g.dist .. " m" }
+                    status = g.status, sev = g.sev, cell = g.cell, dist = g.dist .. " m" }
     end
 
     local parts = {}
@@ -90,9 +91,13 @@ function Rules.board(records, cfg)
         if n then parts[#parts + 1] = n .. " " .. (n == 1 and l[2] or l[3]) end
     end
     local checked = #parts > 0 and ("Checked " .. table.concat(parts, ", ")) or "Nothing to look after"
-    checked = checked .. " within " .. cfg.RADIUS_M .. " m"
+    local everywhere = cfg.RADIUS_M <= 0
+    checked = checked .. (everywhere and " on the whole map" or " within " .. cfg.RADIUS_M .. " m")
     if not (cfg.TAMES or cfg.GENERATORS or cfg.DRILLS) then checked = "Everything is turned off in the settings" end
     if unknown > 0 then checked = checked .. " (" .. unknown .. " could not be read)" end
+    if everywhere and guest and (cfg.GENERATORS or cfg.DRILLS) then
+        checked = checked .. "\nMachines more than about 500 m away only show for the host"
+    end
     return { rows = rows, more = #order - #rows, checked = checked,
              allGood = #order == 0 and #records > unknown }
 end

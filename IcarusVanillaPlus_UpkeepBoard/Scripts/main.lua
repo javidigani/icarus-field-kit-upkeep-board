@@ -1,6 +1,6 @@
 -- IcarusVanillaPlus_UpkeepBoard
--- The menu (F2) shows or hides the board: which nearby tames, generators and drills need attention.
--- It also opens the settings window (window.lua), where each of the three can be turned off.
+-- The menu (F2) shows or hides the board: which tames, generators and drills need attention.
+-- It also opens the settings window (window.lua): what to check, and how far away.
 -- It only reads game state on this PC. It changes nothing and sends nothing.
 -- Settings are in IcarusVanillaPlus_UpkeepBoard_settings.txt in ue4ss\Mods (options.lua). These are the defaults.
 
@@ -12,7 +12,7 @@ end
 
 local OPTIONS = {
     { "ENABLED", true, "false turns the whole board off" },
-    { "RADIUS_M", 100, "Only things within this many metres are checked" },
+    { "RADIUS_M", 100, "How far from you things are checked, in metres: 100, 500, or 0 for the whole map" },
     { "TAMES", true, "Check tamed animals: food, water, health" },
     { "GENERATORS", true, "Check generators that burn fuel, and water wheels" },
     { "DRILLS", true, "Check deep mining drills, extractors, ice borers" },
@@ -51,6 +51,7 @@ Scan.log, Panel.log, Window.log, Scan.debug = log, log, log, cfg.DEBUG
 
 local TICK_MS = 100          -- how often to check what to do
 local REFRESH_SECONDS = 1    -- how often the open board re-reads the world
+local WHOLE_MAP_SECONDS = 5  -- the same, for the whole map
 local SLOW_SECONDS = 5       -- the same, when only the slow way of reading works (scan.lua)
 
 local function valid(o) return o ~= nil and o.IsValid ~= nil and o:IsValid() end
@@ -95,18 +96,21 @@ local function tick()
         refreshedAt = nil
         return Panel.hide(world)
     end
-    if refreshedAt and now - refreshedAt < (Scan.slow and SLOW_SECONDS or REFRESH_SECONDS) then return end
+    if refreshedAt and now - refreshedAt < (Scan.slow and SLOW_SECONDS or cfg.RADIUS_M <= 0 and WHOLE_MAP_SECONDS or REFRESH_SECONDS) then return end
     refreshedAt = now
 
     local want = { tame = cfg.TAMES, generator = cfg.GENERATORS, drill = cfg.DRILLS }
     local l = pawn:K2_GetActorLocation()
-    local things = Scan.nearby(pc, l.X, l.Y, l.Z, cfg.RADIUS_M, want)
+    local things = Scan.read(pc, { x = l.X, y = l.Y, z = l.Z, map = pc:GetWorld():GetFName():ToString(),
+        radius = cfg.RADIUS_M > 0 and cfg.RADIUS_M * 100 or nil }, want)
     local ms = (os.clock() - now) * 1000
     if cfg.DEBUG and (slowest == 0 or ms > slowest + 5) then
         slowest = math.max(ms, 0.1)
-        log(string.format("slowest read so far: %.0f ms, %d things nearby", ms, #things))
+        log(string.format("slowest read so far: %.0f ms, %d things", ms, #things))
     end
-    local board = Rules.board(things, cfg)
+    -- Who plays alone or hosts has the real world on this PC. Others get a part of it.
+    local okHost, host = pcall(function() return pc:HasAuthority() end)
+    local board = Rules.board(things, cfg, okHost and host == false)
     Panel.show(pc, world, board, cfg.MAX_ROWS)
 end
 
@@ -120,8 +124,8 @@ end)
 
 -- The settings window. While it is closed and nobody asks for it, this does almost nothing.
 Window.get = function(name) return cfg[name] end
-Window.toggle = function(name)
-    cfg[name] = not cfg[name]
+Window.set = function(name, value)
+    cfg[name] = value
     refreshedAt = nil        -- show the difference at once
     log(name .. " = " .. tostring(cfg[name]))
     Options.save(name, cfg[name])
@@ -147,7 +151,7 @@ else
 end
 -- These only do something while the window is open.
 pcall(RegisterKeyBind, Key.ESCAPE, Window.requestClose)
-for n, key in ipairs({ Key.ONE, Key.TWO, Key.THREE }) do
+for n, key in ipairs({ Key.ONE, Key.TWO, Key.THREE, Key.FOUR }) do
     pcall(RegisterKeyBind, key, function() Window.requestNumber(n) end)
 end
 
