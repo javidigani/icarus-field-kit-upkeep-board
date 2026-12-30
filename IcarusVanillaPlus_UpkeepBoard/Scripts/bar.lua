@@ -1,24 +1,12 @@
--- Tells the icon bar of Icarus Vanilla+ (IcarusVanillaPlus_ModBar) about this mod, if that mod is
--- there: "key;showing;count". showing: 1 while the mod has something on the screen. count: goes up
--- each time it has done something. This mod works the same without the bar.
+-- Tells the icon bar of Icarus Vanilla+ (IcarusVanillaPlus_ModBar), if that mod is there, that this
+-- mod is running. This mod works the same without the bar.
 
 local Bar = {}
 
-local NAME = "IcarusVanillaPlus_UpkeepBoard.bar"
-local told, count = nil, 0
-
--- key: the key as text, or "" without one.
-function Bar.tell(key, showing)
-    local text = key .. ";" .. (showing and 1 or 0) .. ";" .. count
-    if text == told then return end
-    told = text
-    pcall(function() ModRef:SetSharedVariable(NAME, text) end)
-end
-
--- For a mod without a key: its icon lights up for a moment.
-function Bar.did()
-    count = count + 1
-    Bar.tell("", false)
+-- "key;showing;count" is what older versions of the bar read. The newest one shows an icon for
+-- each mod that has the text, whatever it says.
+function Bar.start()
+    pcall(function() ModRef:SetSharedVariable("IcarusVanillaPlus_UpkeepBoard.bar", ";0;0") end)
 end
 
 return Bar
