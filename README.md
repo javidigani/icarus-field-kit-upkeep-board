@@ -8,12 +8,11 @@ A base upkeep mod for the Steam game **Icarus** that lists nearby hungry animals
 - **Generators:** stopped, with the reason when the game shares it, such as no fuel. This covers generators that burn fuel, and water wheels. Solar panels and wind turbines are left out, because they follow the weather.
 - **Drills, extractors and ice borers:** stopped, with the reason when the game shares it.
 - Each of the three can be turned off in the game.
+- Hides itself while a menu is open.
 - **Range:** 100 m around you, 500 m, or the whole map. It starts at 100 m.
 - **Map cell:** each row says where to go, as the square of the game's map grid, such as "O10".
 
 If you joined somebody else's game or a dedicated server, the game sends your PC machines only up to about 500 m away. Your range can be the whole map, but far-away generators and drills then only show for the player who hosts. Tames show from anywhere.
-
-- Hides itself while a menu is open.
 
 It only reads game state. It does not change any game file or save data. It works on its own and needs no other mod except UE4SS.
 
