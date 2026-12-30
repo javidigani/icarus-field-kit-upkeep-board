@@ -4,7 +4,7 @@ Extra material for the upkeep board. None of it is needed to play, and the mod d
 
 ## [simulation.html](simulation.html)
 
-A small base with two animals, three generators and two drills. Walk with W, A, S and D or the arrow keys, drag the view to turn, and press E to look after the thing in front of you. Let time pass to give something a new problem, and walk away to see things further than 100 m drop off the board. F2 opens the menu, where you show or hide the board and open its settings. A line at the top explains what happens and suggests what to try next.
+A small base with two animals, three generators and two drills, and three more things far away from it. Walk with W, A, S and D or the arrow keys, drag the view to turn, and press E to look after the thing in front of you. Let time pass to give something a new problem, and walk away to see the distances change. F2 opens the menu, where you show or hide the board and open its settings. There, a wider range puts the things far away on the board too, each with its square on the map. A line at the top explains what happens and suggests what to try next.
 
 GitHub shows the file as code. To use it, open it on GitHub, press **Download raw file**, and open the download in a browser. It is a single file that needs no internet connection.
 
