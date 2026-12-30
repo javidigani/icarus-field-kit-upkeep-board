@@ -10,8 +10,14 @@ local Window = { log = function(_) end, get = nil, set = nil }
 
 local ROWS = {
     { key = "TAMES",      text = "Tames: food, water and health" },
-    { key = "GENERATORS", text = "Generators: stopped or out of fuel" },
-    { key = "DRILLS",     text = "Drills, extractors and ice borers: stopped" },
+    { key = "GENERATORS", text = "Generators that burn fuel" },
+    { key = "NATURE",     text = "Wind turbines, water wheels and solar panels" },
+    { key = "DRILLS",     text = "Drills, extractors and ice borers" },
+    { key = "WATER",      text = "Water pumps, reservoirs and tanks" },
+    { key = "MACHINES",   text = "Other machines that need power or water" },
+    { key = "FUEL",       text = "Fuel level and time until empty" },
+    { key = "DAMAGE",     text = "Placed things below 100% durability" },
+    { key = "BUILDINGS",  text = "Building pieces below 100% durability" },
     { key = "RADIUS_M",   text = "Range", choices = { { 100, "100 m" }, { 500, "500 m" }, { 0, "Full map" } } },
 }
 
@@ -177,9 +183,9 @@ local function build(pc)
                 addTo(line, addBox(checkbox(tree, choice[2]), function() return Window.get(row.key) == choice[1] end,
                     function() Window.set(row.key, choice[1]) end), pad(5, 0, 0, 0))
             end
-            addTo(line, label(tree, tostring(i), "body", FONT_SIZE, MUTED), pad(14, 0, 14, 0))
+            addTo(line, label(tree, tostring(i % 10), "body", FONT_SIZE, MUTED), pad(14, 0, 14, 0))
         else
-            line = addBox(checkbox(tree, row.text, tostring(i)), function() return Window.get(row.key) end,
+            line = addBox(checkbox(tree, row.text, tostring(i % 10)), function() return Window.get(row.key) end,
                 function() Window.set(row.key, not Window.get(row.key)) end)
         end
         list:AddChildToVerticalBox(line):SetPadding(pad(0, 0, 0, 5))
@@ -244,7 +250,7 @@ end
 local function applyInput()
     if not ui.widget:IsInViewport() then error("the game removed it") end
     for _, n in ipairs(pressedNumbers) do
-        local row = ROWS[n]
+        local row = ROWS[n == 0 and 10 or n]
         if row.choices then      -- the next one
             local at = 0
             for i, choice in ipairs(row.choices) do if choice[1] == Window.get(row.key) then at = i end end

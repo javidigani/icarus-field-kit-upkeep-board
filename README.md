@@ -1,18 +1,25 @@
 # Icarus Upkeep Board
 
-A base upkeep mod for the Steam game **Icarus** that lists nearby hungry animals, stopped generators and stopped drills, built as a client-side [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod. Press F2 to see what needs attention.
+A base upkeep mod for the Steam game **Icarus** that lists nearby hungry animals, stopped machines, worn things and low fuel, built as a client-side [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod. Press F2 to see what needs attention.
 
 **For players who love Icarus but can't play it every day.** These mods don't play the game for you. They get you back into it faster. This one helps you **pick up where you left off**: it shows what needs you, and the work stays yours.
 
 - **Tames:** low on food, water or health.
-- **Generators:** stopped, with the reason when the game shares it, such as no fuel. This covers generators that burn fuel, and water wheels. Solar panels and wind turbines are left out, because they follow the weather.
+- **Generators** that burn fuel: stopped, with the reason when the game shares it, such as no fuel.
+- **Wind turbines, windmills, water wheels and solar panels:** no sun, sheltered from the wind, clogged or switched off.
 - **Drills, extractors and ice borers:** stopped, with the reason when the game shares it.
-- Each of the three can be turned off in the game.
+- **Water pumps, reservoirs and tanks:** stopped, or low on water.
+- **Other machines that need electricity or water:** no cable or pipe, no power or water, or switched off. Low battery racks are here too.
+- **Fuel:** the level and the estimated time until empty, for everything that is burning fuel, from generators to campfires.
+- **Durability:** everything placed that is below 100%. Walls, floors and other building pieces share one line for each map cell, so they don't fill the list.
+- Each of these has its own checkbox in the game.
 - Hides itself while a menu is open.
 - **Range:** 100 m around you, 500 m, or the whole map. It starts at 100 m.
 - **Map cell:** each row says where to go, as the square of the game's map grid, such as "O10".
 
-If you joined somebody else's game or a dedicated server, the game sends your PC machines only up to about 500 m away. Your range can be the whole map, but far-away generators and drills then only show for the player who hosts. Tames show from anywhere.
+If you joined somebody else's game or a dedicated server, the game sends your PC placed things only up to about 500 m away. Your range can be the whole map, but far-away machines then only show for the player who hosts. Tames show from anywhere. How much electricity and water flows is also only known to the host, so others see a missing cable or pipe, but not a network that is too weak.
+
+The time until empty is an estimate. It is worked out from the fuel that is left and the game's own burn rates, and doesn't know about talents or other bonuses that change them. Fuel that reaches a machine through a pipe isn't counted.
 
 It only reads game state. It does not change any game file or save data. It works on its own and needs no other mod except UE4SS.
 
@@ -87,8 +94,8 @@ The folder was called `IcarusUpkeepBoard` before. If you have that one, close Ic
 | --- | --- |
 | F2 | Open or close the menu |
 | Esc, F2 | Close the settings window |
-| 1 to 3 | Turn a row on or off in the settings window |
-| 4 | Next range in the settings window |
+| 1 to 9 | Turn a row on or off in the settings window |
+| 0 | Next range in the settings window |
 
 F2 opens one round menu for all Vanilla+ mods. Point at **Nearby upkeep** and two smaller slices slide out: **Show** or **Hide** for the board, and **Settings**. A click on **Nearby upkeep** itself also shows or hides the board. If this is your only Vanilla+ mod in the menu, the two options are the big slices. F2 or Esc closes the menu without a choice.
 
@@ -96,11 +103,11 @@ The key is the same for all Vanilla+ mods. To use another one, change `KEY` in `
 
 To look after a small base without starting the game, download [docs/simulation.html](docs/simulation.html) and open it in a browser.
 
-The board stays on until you hide it, also after loading into another prospect. The most urgent things come first, then the nearest. Several things of the same kind with the same problem in the same map cell share one line, with the distance to the nearest, such as "Generator x3".
+The board stays on until you hide it, also after loading into another prospect. The most urgent things come first, then the nearest. Several things of the same kind with the same problem in the same map cell share one line, with the distance to the nearest, such as "Refrigerator x3". For fuel and durability, the line shows the one that is lowest.
 
 ### Settings
 
-In the game, **Settings** in the menu opens a window with a checkbox for tames, generators and drills, and the range. A change shows on the board at once and is remembered.
+In the game, **Settings** in the menu opens a window with a checkbox for each group, and the range. A change shows on the board at once and is remembered.
 
 For the other settings, edit `ue4ss\Mods\IcarusVanillaPlus_UpkeepBoard_settings.txt` and restart the game. The file appears after the first start. Delete it to go back to the defaults.
 
@@ -108,8 +115,8 @@ For the other settings, edit `ue4ss\Mods\IcarusVanillaPlus_UpkeepBoard_settings.
 | --- | --- |
 | `ENABLED` | Turns the whole mod on or off |
 | `RADIUS_M` | How far from you things are checked, in metres. The settings window offers 100, 500 and the whole map, which is 0 here |
-| `TAMES`, `GENERATORS`, `DRILLS` | Turns each group on or off, the same as in the game |
-| `LOW`, `CRITICAL` | The percentages at which a tame shows in amber or red |
+| `TAMES`, `GENERATORS`, `NATURE`, `DRILLS`, `WATER`, `MACHINES`, `FUEL`, `DAMAGE`, `BUILDINGS` | Turns each group on or off, the same as in the game |
+| `LOW`, `CRITICAL` | The percentages at which food, water, fuel and durability show in amber or red. Fuel for less than 15 minutes is also amber, and for less than 5 minutes red |
 | `MAX_ROWS` | The longest list shown |
 | `DEBUG` | Logs the first object of each type, for troubleshooting |
 
@@ -125,7 +132,8 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 
 - **"loaded, press F2 to show or hide the board"** means the mod started.
 - **"first BP_..."** shows the raw values read from the first object of each type.
-- **"slowest read so far"** says how long the board took to read everything in range.
+- **"slowest step so far"** says how long the board took in one go. A big base is read in several steps.
+- **"burns ... units a second, expected ..."** compares the real fuel use with the one the time is worked out from.
 - **"can't use KEY = ..."** means the key in `IcarusVanillaPlus_menu.txt` isn't one UE4SS knows. The menu then opens with F2.
 - **"can't use ..."** names a setting with a value that doesn't fit. The board uses the default for it.
 - **"could not be read"** on the board itself means the game has not sent that value to your PC, so the mod can't tell whether the thing needs attention.
@@ -143,7 +151,8 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | `IcarusVanillaPlus_menu.txt` | In `ue4ss\Mods`: the key that opens the menu |
 | `Scripts/options.lua` | Reads your settings, and writes the file at the first start |
 | `IcarusVanillaPlus_UpkeepBoard_settings.txt` | In `ue4ss\Mods`: your settings |
-| `Scripts/scan.lua` | Reads tames, generators and drills |
+| `Scripts/scan.lua` | Reads tames, machines and placed things |
+| `Scripts/data.lua` | Names, fuel values and connections from the game's own tables |
 | `Scripts/rules.lua` | Decides what needs attention and sorts the list |
 | `Scripts/panel.lua` | Builds and draws the board |
 | `Scripts/window.lua` | The settings window |
@@ -153,7 +162,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | `docs/` | Interactive simulation of the board, see [docs/README.md](docs/README.md) |
 | `.github/` | Publishes a release with the mod's zip, started by hand from the Actions tab |
 
-Tested with Icarus 3.1.1 and UE4SS v4.0.0: showing and hiding the board from the menu, and reading tames. Generators, drills and the settings window have not been confirmed in game yet.
+Tested with Icarus 3.1.1 and UE4SS v4.0.0: the board, the settings window, tames, and generators and drills that run or are switched off. Wind and solar power, pumps, other machines, fuel and durability have not been confirmed in game yet, and neither has a dedicated server.
 
 ## How does this mod control performance impact and lag?
 
@@ -161,8 +170,8 @@ Icarus can lag on its own, so this mod is built to stay out of the way:
 
 - **Client-side only.** It runs on your PC and sends nothing to the server or other players. It can't add server lag or network traffic, and a dedicated server needs nothing installed.
 - **Almost nothing runs while the board is hidden.** It reads nothing from the world until you show it.
-- **It asks the game for its own list.** Scanning every object in the game, or looking for one that no longer exists, is what usually causes hitches in UE4SS mods. This mod asks the game for the tames and deployables that exist right now, and keeps no list of its own. One full scan is left: the first time you open the board in a world, to pick up the game's fonts, so that first press may hitch briefly.
-- **An open board is read once a second,** or every five seconds for the whole map. Never per frame. Hiding the board stops the reading.
+- **It asks the game for its own list.** Scanning every object in the game, or looking for one that no longer exists, is what usually causes hitches in UE4SS mods. This mod asks the game for the tames and placed things that exist right now, and keeps no list of its own. One full scan is left: the first time you open the board in a world, to pick up the game's fonts, so that first press may hitch briefly.
+- **An open board is read once a second,** or every five seconds for the whole map. Never per frame. A big base is read in small steps, so that no single frame takes long, and building pieces only every 30 seconds. Hiding the board stops the reading.
 - **The menu costs almost nothing while it is closed.** Each frame it only looks whether you pressed the key or chose something. Its pictures are loaded when you first open it in a world.
 - **Read-only.** It never changes game state or save data.
 - **Parts can be turned off.** Each group has its own checkbox in the settings window, and a smaller range means fewer things are read in detail.

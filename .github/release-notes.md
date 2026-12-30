@@ -1,4 +1,4 @@
-A board that lists nearby animals, generators and drills that need attention.
+A board that lists nearby animals, machines and placed things that need attention.
 
 ## Install
 
@@ -10,14 +10,14 @@ Install it on your own PC. A dedicated server needs nothing installed. The [READ
 
 ## Changes
 
-- The board now shows only **tames, generators and drills**. Troughs, pet bowls and crop plots are gone from it.
-- New: **generators** that burn fuel, and water wheels, when they have stopped, with the reason when the game shares it.
-- New: a **settings window** in the game, with a checkbox for each of the three and the range. Changes show at once and are remembered.
-- New: the **range** can be 100 m, 500 m or the full map. In somebody else's game or on a dedicated server, the game sends your PC machines only up to about 500 m away, so farther ones only show for the host. Tames show from anywhere.
+- You choose **what the board shows**, with a checkbox for each group in a new **settings window**: tames, generators, wind, water and solar power, drills, pumps and tanks, other machines that need electricity or water, fuel, and durability. Troughs, pet bowls and crop plots are gone from it.
+- New: **fuel level** and an **estimated time until empty** for everything that burns fuel.
+- New: placed things **below 100% durability**. Building pieces share one line for each map cell.
+- New: the **range** can be 100 m, 500 m or the full map. In somebody else's game or on a dedicated server, the game sends your PC placed things only up to about 500 m away, so farther ones only show for the host. Tames show from anywhere.
 - New: each row shows the **map cell**, such as "O10".
 - In the F2 menu, **Nearby upkeep** slides out two options: show or hide, and settings.
 - The board no longer looks up things the game has removed, which could freeze the game for a moment.
 
 ## Status
 
-Tested in the game before this version: tames, and showing and hiding the board. Generators, drills, the settings window, the longer ranges, the map cells and the new way of reading have not been confirmed in the game yet.
+Tested in the game: the board, the settings window, tames, and generators and drills that run or are switched off. Wind and solar power, pumps, other machines, fuel times, durability and dedicated servers have not been confirmed in the game yet.

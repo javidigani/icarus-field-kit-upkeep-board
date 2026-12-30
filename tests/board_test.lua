@@ -85,7 +85,9 @@ pc = object("PC", "/World/controller", { Pawn = pawn, bShowMouseCursor = false,
     PushUIInput = function() pushed = pushed + 1; pc.bShowMouseCursor = true end,
     PopUIInput = function() pushed = pushed - 1; pc.bShowMouseCursor = pushed > 0 end })
 
-for _, n in ipairs({ "Icarus.Deployable", "Icarus.IcarusMountCharacter", "Icarus.ResourceComponent", "Engine.PlayerController" }) do
+for _, n in ipairs({ "Icarus.Deployable", "Icarus.IcarusMountCharacter", "Icarus.BuildingBase", "Icarus.ResourceComponent",
+    "Icarus.EnergyComponent", "Icarus.WaterComponent", "Icarus.FillableComponent", "Icarus.GeneratorComponent",
+    "Icarus.InventoryComponent", "Engine.PlayerController" }) do
     object("Class", "/Script/" .. n)
 end
 local function actors(class)
@@ -93,9 +95,10 @@ local function actors(class)
     for path, o in pairs(objects) do
         if o:IsValid() and path:find("^/World/" .. class) then list[#list + 1] = o end
     end
+    table.sort(list, function(a, b) return a:GetAddress() < b:GetAddress() end)
     return list
 end
-local FOLDER = { Deployable = "thing", IcarusMountCharacter = "tame", PlayerController = "controller" }
+local FOLDER = { Deployable = "thing", IcarusMountCharacter = "tame", BuildingBase = "building", PlayerController = "controller" }
 local queries, scans = 0, 0
 object("Statics", "/Script/Engine.Default__GameplayStatics", { GetAllActorsOfClass = function(_, context, class, out)
     if SLOW then error("not here") end
@@ -120,7 +123,7 @@ local board, frame, keys, logs = nil, nil, {}, {}
 LoopInGameThreadWithDelay = function(_, fn) board = fn end
 LoopInGameThreadAfterFrames = function(_, fn) frame = fn end
 EngineTickAvailable = true
-Key = { ESCAPE = "esc", ONE = 1, TWO = 2, THREE = 3, FOUR = 4 }
+Key = { ESCAPE = "esc", ZERO = 0, ONE = 1, TWO = 2, THREE = 3, FOUR = 4, FIVE = 5, SIX = 6, SEVEN = 7, EIGHT = 8, NINE = 9 }
 RegisterKeyBind = function(key, fn) keys[key] = fn end
 print = function(s) logs[#logs + 1] = s end
 
@@ -156,12 +159,19 @@ local function boardText() return shown("NEARBY UPKEEP") end
 
 -- The world ---------------------------------------------------------------------------------------
 local function at(m) return function() return { X = m * 100, Y = 0, Z = 0 } end end
+local function list(items)      -- an array of the game
+    return { ForEach = function(_, fn) for i, x in ipairs(items) do fn(i, { get = function() return x end }) end end }
+end
+-- "Stick:7=20" is an item with a value for one of its properties.
+local function item(words)
+    local name, property, value = words:match("^([^:]+):?(%d*)=?(%d*)$")
+    return { ItemStaticData = { RowName = str(name) }, ItemDynamicData = list(property ~= "" and {
+        { PropertyType = tonumber(property), Value = tonumber(value) } } or {}) }
+end
 local function inventory(...)
     local slots = {}
-    for i, name in ipairs({ ... }) do slots[i] = { ItemData = { ItemStaticData = { RowName = str(name) } } } end
-    return object("Inventory", "inventory" .. addresses, { Slots = { Slots = { ForEach = function(_, fn)
-        for i, s in ipairs(slots) do fn(i, { get = function() return s end }) end
-    end } } })
+    for i, words in ipairs({ ... }) do slots[i] = { ItemData = item(words) } end
+    return object("Inventory", "inventory" .. addresses, { Slots = { Slots = list(slots) } })
 end
 local function tame(name, m, food, water, extra)
     local f = { K2_GetActorLocation = at(m), MountName = str(name), ActorState = object("State", "state" .. addresses, {
@@ -169,19 +179,26 @@ local function tame(name, m, food, water, extra)
     for k, v in pairs(extra or {}) do f[k] = v end
     return object("BP_Mount_Horse_C", "/World/tame" .. addresses, f)
 end
-local function thing(class, m, f, on)
+local function thing(class, m, f, on, parts)
     f.K2_GetActorLocation = at(m)
+    parts = parts or {}
     if on ~= nil then
-        local comp = object("ResourceComponent", "resource" .. addresses, { bDeviceTurnedOn = on })
-        f.GetComponentByClass = function() return comp end
+        parts.ResourceComponent = parts.ResourceComponent or {}
+        parts.ResourceComponent.bDeviceTurnedOn = on
     end
-    return object(class, "/World/thing" .. addresses, f)
+    local comps = {}
+    for name, fields in pairs(parts) do
+        if fields.row then fields.DataRowHandle = { RowName = str(fields.row) } end
+        comps[name] = object(name, "part" .. addresses, fields)
+    end
+    f.GetComponentByClass = function(_, c) return comps[c:GetFullName():match("([^.]+)$")] or EMPTY end
+    return object(class, "/World/" .. (f.folder or "thing") .. addresses, f)
 end
 local bess = tame("Bess", 10, 20, 190)
 tame("Far", 500, 1, 1); tame("Fine", 5, 200, 200); tame("Wild", 5, 1, 1, { bIsWildTame = true }); tame("", 7, 60, 200)
 object("BP_Mount_SpeederBike_C", "/World/tamebike", { K2_GetActorLocation = at(3) })
 thing("BP_Food_Trough_C", 2, { TroughContainsFood = false }); thing("BP_Crop_Plot_T3_v2_C", 2, {})
-thing("BP_Prop_Damaged_Generator_C", 2, { bIsDeviceRunning = false }); thing("BP_WindTurbine_C", 2, {})
+thing("BP_Prop_Damaged_Generator_C", 2, { bIsDeviceRunning = false })
 thing("BP_Deep_Mining_Ice_Deposit_v2_C", 2, {})
 thing("BP_Generator_C", 20, { bIsDeviceRunning = false, FuelInventory = inventory("None") }, false)
 thing("BP_Generator_C", 21, { bIsDeviceRunning = true, FuelInventory = inventory("Fuel") }, true)
@@ -211,11 +228,11 @@ check("nothing is read while hidden", queries + scans + #widgets, 0)
 
 choose("board")
 check("rows", boardText(), table.concat({
-    "Bess | Food 10% | I9 | 10 m", "Generator x2 | Stopped, no fuel | I9 | 20 m", "Generator | Stopped, no fuel | I8 | 30 m",
-    "Deep mining drill | Stopped, no fuel | I9 | 40 m", "Extractor | Stopped, no free slot | I9 | 41 m",
-    "Horse | Food 30% | I9 | 7 m", "Uranium generator | Stopped | I9 | 23 m",
-    "Water wheel | Stopped, clogged | I9 | 24 m", "Portable generator | Switched off | I9 | 22 m" }, "\n"))
-check("foot", select(2, boardText()), "Checked 3 tames, 8 generators, 3 drills within 100 m (1 could not be read)")
+    "Bess | Food 10% | I9 | 10 m", "Biofuel Generator x2 | Stopped, no fuel | I9 | 20 m", "Biofuel Generator | Stopped, no fuel | I8 | 30 m",
+    "Deep-Mining Drill | Stopped, no fuel | I9 | 40 m", "Extractor | Stopped, no free slot | I9 | 41 m",
+    "Horse | Food 30% | I9 | 7 m", "Nuclear Reactor | Stopped | I9 | 23 m",
+    "Water Wheel | Stopped, clogged | I9 | 24 m", "Portable Generator | Switched off | I9 | 22 m" }, "\n"))
+check("foot", select(2, boardText()), "Checked 3 tames, 7 generators, 1 wind, water or solar generator, 3 drills within 100 m (1 could not be read)")
 check("the way it reads", SLOW and scans > 0 or queries > 0, true)
 
 for _ = 1, 50 do tick() end
@@ -236,46 +253,46 @@ check("window", shown("UPKEEP SETTINGS") ~= nil, true)
 check("the menu knows", windowTold, true)
 check("has the mouse", pushed, 1)
 check("board beside it", boardText() ~= nil, true)
-keys[3]()
+keys[4]()
 tick(); tick()
-check("drills gone", boardText():find("drill"), nil)
+check("drills gone", boardText():find("Drill"), nil)
 local MINE = "# mine\r\nTROUGHS = true\r\nDRILLS = false   # keep\r\nRADIUS_M = 100\r\n"
 check("saved, the rest untouched", read(SETTINGS):sub(1, #MINE), MINE)
 local boxes = {}
 for _, w in ipairs(widgets) do if w:GetFullName():find("^CheckBox") then boxes[#boxes + 1] = w end end
-check("a box for each group and each range", #boxes, 6)
-check("the box follows the key", boxes[3]:IsChecked(), false)
+check("a box for each group and each range", #boxes, 12)
+check("the box follows the key", boxes[4]:IsChecked(), false)
 boxes[1]:SetIsChecked(false)
 tick(); tick()
 check("tames gone", boardText():find("Horse"), nil)
-keys[2]()
+for _, n in ipairs({ 2, 3, 5, 6, 7, 8, 9 }) do keys[n]() end
 tick(); tick()
 check("all off", select(2, boardText()), "Everything is turned off in the settings")
-keys[1](); keys[2](); keys[3]()
+for n = 1, 9 do keys[n]() end
 
 -- The range.
 tick(); tick()
-check("100 m is chosen", boxes[4]:IsChecked() and not boxes[5]:IsChecked() and not boxes[6]:IsChecked(), true)
-boxes[5]:SetIsChecked(true)
+check("100 m is chosen", boxes[10]:IsChecked() and not boxes[11]:IsChecked() and not boxes[12]:IsChecked(), true)
+boxes[11]:SetIsChecked(true)
 tick(); tick()
-check("only one range", boxes[4]:IsChecked() or boxes[6]:IsChecked(), false)
+check("only one range", boxes[10]:IsChecked() or boxes[12]:IsChecked(), false)
 check("500 m", boardText():find("Far | Food 1%%, water 1%% | I9 | 500 m") ~= nil, true)
 check("not further", boardText():find("O10"), nil)
-boxes[5]:SetIsChecked(false)
-tick(); check("the chosen range stays", boxes[5]:IsChecked(), true)
-keys[4]()
+boxes[11]:SetIsChecked(false)
+tick(); check("the chosen range stays", boxes[11]:IsChecked(), true)
+keys[0]()
 tick(); tick()
-check("full map", boardText():find("Generator | Stopped, no fuel | O10 | 3482 m") ~= nil, true)
-check("full map, foot", select(2, boardText()), "Checked 3 tames, 9 generators, 3 drills on the whole map (1 could not be read)")
+check("full map", boardText():find("Biofuel Generator | Stopped, no fuel | O10 | 3482 m") ~= nil, true)
+check("full map, foot", select(2, boardText()), "Checked 3 tames, 8 generators, 1 wind, water or solar generator, 3 drills on the whole map (1 could not be read)")
 check("range saved", read(SETTINGS):find("RADIUS_M = 0\r\n", 1, true) ~= nil, true)
 host = false; tick(6)
-check("a guest is told", select(2, boardText()):match("\n(.*)"), "Machines more than about 500 m away only show for the host")
+check("a guest is told", select(2, boardText()):match("\n(.*)"), "Placed things more than about 500 m away only show for the host")
 host, map = true, "SomewhereNew"; tick(6)
 check("no cell on an unknown map", boardText():find("Horse | Food 30%% |  | 7 m") ~= nil, true)
 map = "Outpost_002"; tick(6)
 check("cells of an outpost", boardText():find("Horse | Food 30%% | C3 | 7 m") ~= nil, true)
 map = "Terrain_016"
-keys[4]()
+keys[0]()
 tick(); tick()
 check("back to 100 m", select(2, boardText()):find("within 100 m") ~= nil, true)
 check("F2 belongs to the window", menu.onKey(), true)
@@ -295,6 +312,87 @@ loading, world, viewport, pushed, pc.bShowMouseCursor = false, 78, {}, 0, false
 tick(); tick()
 check("board back after loading", boardText() ~= nil, true)
 check("window gone after loading", windowTold, false)
+
+-- Everything else ----------------------------------------------------------------------------------
+local function clear() for path, o in pairs(objects) do if path:find("^/World/[tb][hu]i") then o.kill() end end end
+local function expect(what, want) tick(31); tick(); check(what, boardText(), table.concat(want, "\n")) end
+local function energy(network, supply, active, full) return {
+    HasConnectedNetwork = function() return network end, HasConnectedNetworkSupply = function() return supply end,
+    IsResourceActive = function() return active end, IsConnectedAndReceivingFullFlow = function() return full end } end
+keys[1](); choose("settings"); keys[1]()      -- a number does nothing while the window is closed
+tick(); keys.esc(); tick(); tick()
+
+clear()
+thing("BP_WindTurbine_C", 1, { Powered = false, Sheltered = true }, true)
+thing("BP_WindTurbine_C", 2, { Powered = false, Sheltered = false }, false)
+thing("BP_WindTurbine_C", 3, { Powered = true, ReducedOutput = true }, true)
+thing("BP_SolarPanel_C", 4, { CanSeeSun = false }, true); thing("BP_FlatSolarPanel_C", 5, { CanSeeSun = true }, true)
+thing("BP_SolarPanel_C", 6, { CanSeeSun = false }, true)
+expect("wind and sun", { "Wind Turbine | Stopped, sheltered from the wind | I9 | 1 m", "Wind Turbine | Switched off | I9 | 2 m",
+    "Wind Turbine | Reduced output | I9 | 3 m", "Solar Panel x2 | No sun | I9 | 4 m" })
+
+clear()
+local function fridge(m, on, power) return thing("BP_Refrigerator_C", m, { bIsDeviceRunning = on, ItemData = item("Refrigerator") }, on,
+    { ResourceComponent = { row = "Refrigerator" }, EnergyComponent = power }) end
+fridge(1, true, energy(true, true, true, true)); fridge(2, false, energy(false, false, false, false))
+fridge(3, false, energy(true, false, false, false)); fridge(4, true, energy(true, true, true, false))
+fridge(5, false, energy(true, true, false, false))
+thing("BP_Chair_C", 1, {}); thing("BP_Kitchen_Stove_C", 1, {}, false, { ResourceComponent = { row = "Kitchen_Stove" } })
+thing("BP_RainReservior_C", 6, { ItemData = item("Rain_Reservoir") }, nil, { FillableComponent = { StoredUnits = 20000 } })
+thing("BP_RainReservior_T3_C", 7, { ItemData = item("Rain_Reservoir_T3") }, nil, { FillableComponent = { StoredUnits = 0 } })
+thing("BP_WaterPump_C", 8, { bIsDeviceRunning = false, ItemData = item("Water_Pump") }, true,
+    { ResourceComponent = { row = "Water_Pump" }, EnergyComponent = energy(true, false, false, false) })
+expect("power and water", { "Refrigerator | Stopped, no power cable | I9 | 2 m", "Refrigerator | Stopped, no power | I9 | 3 m",
+    "Metal Rain Reservoir | Water: empty | I9 | 7 m", "Electric Water Pump | Stopped, no power | I9 | 8 m",
+    "Refrigerator | Not enough power | I9 | 4 m", "Rain Reservoir | Water 20% | I9 | 6 m", "Refrigerator | Switched off | I9 | 5 m" })
+host = false
+expect("a guest doesn't know the flow", { "Refrigerator | Stopped, no power cable | I9 | 2 m", "Metal Rain Reservoir | Water: empty | I9 | 7 m",
+    "Rain Reservoir | Water 20% | I9 | 6 m", "Electric Water Pump | Stopped | I9 | 8 m",
+    "Refrigerator x2 | Switched off | I9 | 3 m" })
+host = true
+
+clear()
+-- As in the real game: the fuel is in the inventory component, and the generator's own field is empty.
+local function burner(class, m, row, active, info, inv, now_) return thing(class, m, { bIsDeviceRunning = active, ItemData = item(class:sub(4, -3)) }, active, {
+    GeneratorComponent = { row = row, bGeneratorActive = active, CurrentTransmutationItem = item(now_ or "None") },
+    InventoryComponent = { OwnedBehaviours = list({ inventory("None"), inv }) } }), rawset(inv, "InventoryInfoRowHandle", { RowName = str(info) }) end
+local can = "Jerrycan:10="
+local gen = burner("BP_Generator_C", 1, "Kit_Generator_Energy_Generator", true, "Fuel_Biofuel", inventory(can .. 8000))
+burner("BP_Generator_C", 2, "Kit_Generator_Energy_Generator", true, "Fuel_Biofuel", inventory(can .. 1000))
+burner("BP_Generator_C", 3, "Kit_Generator_Energy_Generator", false, "Fuel_Biofuel", inventory(can .. 0))
+burner("BP_Campfire_C", 4, "Basic_Energy_Generator", true, "Fuel_Any", inventory("Wood:7=20", "None"), "Wood:9=75000")
+burner("BP_Campfire_C", 5, "Basic_Energy_Generator", false, "Fuel_Any", inventory("Wood:7=20"))
+burner("BP_Uranium_Generator_C", 6, "Uranium_Generator", true, "Fuel_Uranium_Rod", inventory("None"), "Uranium_Rod:9=54000")
+burner("BP_Smoker_T3_C", 7, "Smoker_T3", true, "Smoker_T3_Fuel", inventory("Charcoal:7=2", "Coal_Ore:7=1"))
+burner("BP_Brazier_C", 8, "Wood_Torch_Generator", true, "Fuel_Any", inventory("Unheard_Of:7=2"))
+expect("fuel", { "Generator x2 | Fuel 10%, about 25 min | I9 | 1 m", "Generator | Stopped, no fuel | I9 | 3 m",
+    "Smoker | Fuel x3, about 6 min | I9 | 7 m", "Campfire | Wood x20, about 20 min | I9 | 4 m",
+    "Nuclear Reactor | Last fuel, about 1 h 30 min | I9 | 6 m" })
+check("a fuel that isn't known", select(2, boardText()):find("(1 could not be read)", 1, true) ~= nil, true)
+
+clear()
+local function worn(folder, class, m, health, max, name) return thing(class, m, { folder = folder, ItemData = name and item(name),
+    ActorState = object("State", "state" .. addresses, { Health = health, MaxHealth = max }) }) end
+worn("thing", "BP_Chair_C", 1, 999, 1000, "Wood_Chair"); worn("thing", "BP_Chair_C", 2, 1000, 1000, "Wood_Chair")
+worn("thing", "BP_Chair_C", 3, 300, 1000, "Wood_Chair"); worn("thing", "BP_Bunker_Prop_C", 1, 5, 10)
+worn("thing", "BP_Odd_Thing_C", 4, 1, 1000)
+for m = 1, 30 do worn("building", "BP_Building_Wall_C", 10 + m, 1000 - m * 10, 1000) end
+worn("building", "BP_Building_Wall_C", 9, 1000, 1000)
+local wide = "Building pieces x30 | Durability 70%% | I9 | 11 m"
+expect("durability", { "Odd Thing | Durability 1% | I9 | 4 m", "Wooden Chair x2 | Durability 30% | I9 | 1 m",
+    (wide:gsub("%%%%", "%%")) })
+if not SLOW then      -- a big base is read in small steps, with the clock running
+    local clock, before = 0, queries
+    os.clock = function() clock = clock + 0.0005; return now + clock end
+    tick(31)
+    check("not finished in one step", queries - before >= 2, true)
+    for _ = 1, 60 do tick() end
+    check("the same after many steps", boardText():find(wide) ~= nil, true)
+    os.clock = function() return now end
+end
+keys[9]()
+for path, o in pairs(objects) do if path:find("^/World/building") then o.kill() end end
+expect("gone", { "Odd Thing | Durability 1% | I9 | 4 m", "Wooden Chair x2 | Durability 30% | I9 | 1 m" })
 
 for path, o in pairs(objects) do if path:find("^/World/thing") then o.kill() end end
 tick(6)
