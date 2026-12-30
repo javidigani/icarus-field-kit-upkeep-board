@@ -17,6 +17,22 @@ local function parse(text, default)
     return text:match("^%w+$") and text:upper()
 end
 
+local current = nil     -- the file in use
+
+-- Changes one setting in the file and leaves everything else in it as the player wrote it.
+function Options.save(name, value)
+    if not current then return end
+    local file = io.open(current, "rb")
+    local text = "\n" .. (file and file:read("a") or "")
+    if file then file:close() end
+    local changed, n = text:gsub("(\n[ \t]*" .. name .. "[ \t]*=[ \t]*)[^#%s]*", function(start) return start .. tostring(value) end)
+    if n == 0 then changed = text:gsub("\n*$", "\n") .. name .. " = " .. tostring(value) .. "\n" end
+    local out, err = io.open(current, "wb")
+    if not out then return Options.log("could not save the settings: " .. tostring(err)) end
+    out:write((changed:sub(2)))
+    out:close()
+end
+
 local function exists(name)
     local file = io.open(name, "rb")
     if file then file:close() end
@@ -34,6 +50,7 @@ function Options.load(folder, list, old)
         Options.log(ok and "moved " .. oldPath .. " to " .. path or "could not move " .. oldPath .. ": " .. tostring(err))
         if not ok then path = oldPath end
     end
+    current = path
     local values, defaults, inFile = {}, {}, {}
     for _, o in ipairs(list) do
         defaults[o[1]] = o[2]

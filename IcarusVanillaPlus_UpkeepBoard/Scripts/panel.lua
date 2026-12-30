@@ -123,15 +123,18 @@ local function build(pc, maxRows)
     for i = 1, maxRows do
         local h = StaticConstructObject(HBox, tree, newName("Row"))
         vbox:AddChildToVerticalBox(h):SetPadding(pad(12, i == 1 and 7 or 1, 12, 1))
-        local name, status, dist = text("body", BODY_SIZE, CREAM), text("body", BODY_SIZE, AMBER),
-            text("body", BODY_SIZE, MUTED)
+        local name, status = text("body", BODY_SIZE, CREAM), text("body", BODY_SIZE, AMBER)
+        local cell, dist = text("body", BODY_SIZE, CREAM), text("body", BODY_SIZE, MUTED)
         h:AddChildToHorizontalBox(name):SetSize({ SizeRule = 1, Value = 1 })   -- fill
         h:AddChildToHorizontalBox(status):SetPadding(pad(18, 0, 0, 0))
+        h:AddChildToHorizontalBox(cell):SetPadding(pad(14, 0, 0, 0))
+        cell:SetMinDesiredWidth(28)
+        cell:SetJustification(2)
         h:AddChildToHorizontalBox(dist):SetPadding(pad(14, 0, 0, 0))
         dist:SetMinDesiredWidth(44)
         dist:SetJustification(2)      -- right-aligned
         h:SetVisibility(VIS_COLLAPSED)
-        rows[i] = { box = h, name = name, status = status, dist = dist }
+        rows[i] = { box = h, name = name, status = status, cell = cell, dist = dist }
     end
     local note = text("body", BODY_SIZE, CREAM)
     vbox:AddChildToVerticalBox(note):SetPadding(pad(12, 6, 12, 0))
@@ -174,6 +177,7 @@ function Panel.show(pc, world, board, maxRows)
         if d then
             r.name:SetText(FText(d.name))
             r.status:SetText(FText(d.status))
+            r.cell:SetText(FText(d.cell))
             r.dist:SetText(FText(d.dist))
             setColor(r.status, SEVERITY[d.sev])
         end
@@ -192,8 +196,6 @@ function Panel.hide(world)
     forgetStale(world)
     if ui then setShown(false) end
 end
-
-function Panel.isShown() return ui ~= nil and ui.shown end
 
 -- The world is loading or closing: drop everything.
 function Panel.forget() ui = nil end
