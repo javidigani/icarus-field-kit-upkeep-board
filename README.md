@@ -29,9 +29,12 @@ Part of the **Icarus Vanilla+** package: the [Icarus Vanilla+ Mod Manager](https
 
 The mod manager is the easiest way to install the Vanilla+ mods and turn them on or off. It is a small Windows app, and it can install UE4SS for you too.
 
-1. Download the `IcarusVanillaPlus` zip from the manager's [releases page](https://github.com/javidigani/icarus-vanilla-plus-mod-manager/releases), extract it anywhere, and open `Icarus Vanilla+ Mod Manager.exe`. Windows may warn about an unknown publisher, because the app isn't signed. To open it anyway, choose **More info**, then **Run anyway**.
-2. Confirm the Icarus folder it finds, or choose the folder yourself.
-3. Close Icarus. If the manager offers to install UE4SS, do that first. Then turn on **Upkeep Board** with its switch. The first time, that also installs it.
+1. Download [IcarusVanillaPlus-Setup.exe](https://github.com/javidigani/icarus-vanilla-plus-mod-manager/releases/latest/download/IcarusVanillaPlus-Setup.exe) and run it. Windows may warn about an unknown publisher, because the app isn't signed. To run it anyway, choose **More info**, then **Run anyway**.
+2. Open **Icarus Vanilla+ Mod Manager** from the Start menu.
+3. Confirm the Icarus folder it finds, or choose the folder yourself.
+4. Close Icarus. If the manager offers to install UE4SS, do that first. Then turn on **Upkeep Board** with its switch. The first time, that also installs it.
+
+If you'd rather not install the manager, its [releases page](https://github.com/javidigani/icarus-vanilla-plus-mod-manager/releases/latest) also has a zip with the same app. Extract it into a folder of its own and open `Icarus Vanilla+ Mod Manager.exe`.
 
 If you only want this one mod, you can install it without the manager, with an AI agent or by hand:
 
