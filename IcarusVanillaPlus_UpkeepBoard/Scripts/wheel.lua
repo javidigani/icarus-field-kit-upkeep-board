@@ -1,0 +1,225 @@
+-- Draws the wheel of menu.lua from plain UMG widgets while the game runs. The pictures in the
+-- menu folder are white shapes that get their colour here: one wedge for each number of entries,
+-- pointing up, which is turned into place.
+
+local Fonts = require("fonts")
+
+local Wheel = { log = function(_) end, pictures = "" }
+
+local SIZE = 640                        -- in widget units: the screen is 1080 high
+local ICON, ICON_RADIUS = 64, 222       -- how far the icons are from the middle
+local Z_IN_VIEWPORT = 60                -- above the panels of the mods
+local VIS_VISIBLE, VIS_COLLAPSED, VIS_HIT_TEST_INVISIBLE = 0, 1, 3
+local CENTER = 1                        -- ETextJustify
+
+local function linear(v)
+    v = v / 255
+    return v <= 0.04045 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4
+end
+local function color(r, g, b, a) return { R = linear(r), G = linear(g), B = linear(b), A = a or 1 } end
+
+local SHADE = color(0, 0, 0, 0.4)
+local GREEN, MUTED, AMBER = color(230, 236, 201), color(169, 169, 146), color(252, 184, 38)
+local HUB, HUB_EDGE = color(20, 22, 18, 0.95), color(125, 135, 104)
+-- fill and edge of a wedge: off or on, and with the mouse over it
+local LOOKS = {
+    off = { color(20, 22, 18, 0.91), color(125, 135, 104) },
+    offHover = { color(75, 83, 64, 0.96), color(238, 245, 207) },
+    on = { color(43, 40, 22, 0.94), color(252, 184, 38) },
+    onHover = { color(106, 77, 16, 0.96), color(255, 208, 105) },
+}
+
+local function valid(o) return o ~= nil and o.IsValid ~= nil and o:IsValid() end
+
+local ui = nil                          -- the widgets of this world; the viewport keeps them alive
+function Wheel.forget() ui = nil end
+function Wheel.alive() return ui ~= nil and valid(ui.widget) and ui.widget:IsInViewport() end
+function Wheel.widget() return ui.widget end
+
+local count = 0
+local function construct(class, outer)
+    count = count + 1
+    local cls = StaticFindObject("/Script/UMG." .. class)
+    if not valid(cls) then error("missing UMG class " .. class) end
+    return StaticConstructObject(cls, outer, FName("IcarusVanillaPlusMenu_" .. class .. "_" .. count))
+end
+
+local function anchors(slot, x1, y1, x2, y2)
+    slot:SetAnchors({ Minimum = { X = x1, Y = y1 }, Maximum = { X = x2, Y = y2 } })
+end
+
+local MIDDLE = { X = 0.5, Y = 0.5 }
+-- Puts a widget with its middle at x, y, counted from the middle of the wheel.
+local function place(panel, child, x, y, size)
+    local slot = panel:AddChildToCanvas(child)
+    anchors(slot, 0.5, 0.5, 0.5, 0.5)
+    slot:SetAlignment(MIDDLE)
+    slot:SetPosition({ X = x, Y = y })
+    if size then slot:SetSize({ X = size, Y = size }) else slot:SetAutoSize(true) end
+end
+
+local function show(widget, on)
+    if widget then widget:SetVisibility(on and VIS_HIT_TEST_INVISIBLE or VIS_COLLAPSED) end
+end
+
+local function texture(world, file)
+    local ok, tex = pcall(function()
+        return StaticFindObject("/Script/Engine.Default__KismetRenderingLibrary"):ImportFileAsTexture2D(world, file)
+    end)
+    if ok and valid(tex) then return tex end
+    Wheel.log("could not load " .. file)
+end
+
+local function image(tree, panel, tex, x, y, size)
+    if not tex then return nil end
+    local img = construct("Image", tree)
+    img:SetBrushFromTexture(tex, false)     -- the widget keeps the picture alive
+    img:SetVisibility(VIS_HIT_TEST_INVISIBLE)
+    place(panel, img, x, y, size)
+    return img
+end
+
+local function setColor(tb, c) tb:SetColorAndOpacity({ SpecifiedColor = c, ColorUseRule = 0 }) end
+
+local function label(tree, panel, font, size, c, x, y)
+    local tb = construct("TextBlock", tree)
+    Fonts.apply(tb, font, size)
+    tb:SetJustification(CENTER)
+    tb:SetVisibility(VIS_HIT_TEST_INVISIBLE)
+    setColor(tb, c)
+    place(panel, tb, x, y)
+    return tb
+end
+
+-- The whole screen is one see-through checkbox, so every click counts, wherever the mouse is.
+local STYLE_IMAGES = {
+    "UncheckedImage", "UncheckedHoveredImage", "UncheckedPressedImage",
+    "CheckedImage", "CheckedHoveredImage", "CheckedPressedImage",
+}
+local function clickCatcher(tree, root)
+    local cb = construct("CheckBox", tree)
+    cb.IsFocusable = false                  -- keeps the keyboard focus on the menu
+    cb.WidgetStyle.CheckBoxType = 1         -- toggle button: all of it can be clicked
+    for _, name in ipairs(STYLE_IMAGES) do cb.WidgetStyle[name].DrawAs = 0 end
+    local shade = construct("Border", tree)
+    shade:SetBrushColor(SHADE)
+    cb:AddChild(shade)
+    local slot = root:AddChildToCanvas(cb)
+    anchors(slot, 0, 0, 1, 1)
+    slot:SetOffsets({ Left = 0, Top = 0, Right = 0, Bottom = 0 })
+    return cb
+end
+
+local function build(pc, entries, key)
+    local outer = FindFirstOf("GameInstance")
+    if not valid(outer) then outer = pc end
+    local widget = construct("UserWidget", outer)
+    local tree = construct("WidgetTree", widget)
+    widget.WidgetTree = tree
+    widget.bIsFocusable = true
+    local root = construct("CanvasPanel", tree)
+    tree.RootWidget = root
+    local u = { widget = widget, wedges = {}, checked = false }
+    u.catcher = clickCatcher(tree, root)
+    local panel = construct("CanvasPanel", tree)
+    place(root, panel, 0, 0, SIZE)
+
+    local world, n = pc:GetWorld(), #entries
+    local fill = texture(world, Wheel.pictures .. "wedge-" .. n .. ".png")
+    local edge = texture(world, Wheel.pictures .. "wedge-" .. n .. "-edge.png")
+    for i, e in ipairs(entries) do
+        local turn = (i - 1) / n
+        local x, y = ICON_RADIUS * math.sin(turn * 2 * math.pi), -ICON_RADIUS * math.cos(turn * 2 * math.pi)
+        local long = #e.name > 13 and e.name:find(" ") ~= nil
+        local iconY = y - (long and 30 or 20)
+        local w = { fill = image(tree, panel, fill, 0, 0, SIZE), edge = image(tree, panel, edge, 0, 0, SIZE) }
+        if w.fill then w.fill:SetRenderTransformAngle(turn * 360) end
+        if w.edge then w.edge:SetRenderTransformAngle(turn * 360) end
+        w.icon = image(tree, panel, texture(world, e.icon), x, iconY, ICON)
+        if e.lit ~= "" then w.lit = image(tree, panel, texture(world, e.lit), x, iconY, ICON) end
+        local name = label(tree, panel, "body", 14, GREEN, x, y + (long and 26 or 28))
+        name:SetText(FText(long and e.name:gsub(" ", "\n", 1) or e.name))
+        if not e.opens then w.state = label(tree, panel, "title", 10, MUTED, x, y + (long and 58 or 51)) end
+        u.wedges[i] = w
+    end
+
+    local hub = image(tree, panel, texture(world, Wheel.pictures .. "hub.png"), 0, 0, SIZE)
+    if hub then hub:SetColorAndOpacity(HUB) end
+    local hubEdge = image(tree, panel, texture(world, Wheel.pictures .. "hub-edge.png"), 0, 0, SIZE)
+    if hubEdge then hubEdge:SetColorAndOpacity(HUB_EDGE) end
+    u.action = label(tree, panel, "title", 18, AMBER, 0, -16)
+    u.name = label(tree, panel, "body", 13, GREEN, 0, 16)
+    label(tree, panel, "title", 9, MUTED, 0, 58):SetText(FText(key .. " CLOSES"))
+
+    widget:SetVisibility(VIS_COLLAPSED)
+    widget:AddToViewport(Z_IN_VIEWPORT)
+    return u
+end
+
+-- Shows the wheel, or brings the open one up to date. at: the entry that the mouse points at.
+function Wheel.show(pc, world, entries, key, at)
+    local which = {}
+    for i, e in ipairs(entries) do which[i] = e.mod .. "." .. e.id end
+    which = world .. " " .. table.concat(which, " ")
+    if ui and ui.which ~= which and ui.world == world and Wheel.alive() then ui.widget:RemoveFromParent() end
+    if not ui or ui.which ~= which or not Wheel.alive() then
+        ui = build(pc, entries, key)
+        ui.which, ui.world = which, world
+    end
+
+    for i, e in ipairs(entries) do
+        local w = ui.wedges[i]
+        local look = (e.on and "on" or "off") .. (at == i and "Hover" or "")
+        if w.look ~= look then
+            w.look = look
+            if w.fill then w.fill:SetColorAndOpacity(LOOKS[look][1]) end
+            if w.edge then w.edge:SetColorAndOpacity(LOOKS[look][2]) end
+        end
+        if w.on ~= e.on then
+            w.on = e.on
+            show(w.icon, not (e.on and w.lit))
+            show(w.lit, e.on)
+            if w.state then
+                w.state:SetText(FText(e.on and "ON" or "OFF"))
+                setColor(w.state, e.on and AMBER or MUTED)
+            end
+        end
+    end
+    local e = at and entries[at]
+    local action = not e and "" or e.opens and "OPEN" or e.on and "HIDE" or "SHOW"
+    local name = e and e.name or "Point at a mod"
+    if ui.told ~= action .. name then
+        ui.told = action .. name
+        ui.action:SetText(FText(action))
+        ui.name:SetText(FText(name))
+    end
+    if not ui.shown then
+        ui.shown = true
+        ui.checked = ui.catcher:IsChecked()     -- a click from last time doesn't count
+        ui.widget:SetVisibility(VIS_VISIBLE)
+    end
+end
+
+function Wheel.hide()
+    if not ui then return end
+    ui.shown = false
+    if Wheel.alive() then ui.widget:SetVisibility(VIS_COLLAPSED) end
+end
+
+-- True once for each click.
+function Wheel.clicked()
+    local now = ui.catcher:IsChecked()
+    local clicked = now ~= ui.checked
+    ui.checked = now
+    return clicked
+end
+
+-- Where the mouse is, in widget units from the middle of the screen, or nil.
+function Wheel.pointer(pc)
+    local lib = StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary")
+    local px, scale, at = lib:GetViewportSize(pc), lib:GetViewportScale(pc), lib:GetMousePositionOnViewport(pc)
+    if not px or not at or not scale or scale <= 0 or px.X <= 0 then return nil end
+    return at.X - px.X / scale / 2, at.Y - px.Y / scale / 2
+end
+
+return Wheel

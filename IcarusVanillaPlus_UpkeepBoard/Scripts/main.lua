@@ -1,5 +1,5 @@
 -- IcarusVanillaPlus_UpkeepBoard
--- Press a key to show or hide the board: which nearby tames, troughs, crop plots and drills need attention.
+-- The menu (F2) shows or hides the board: which nearby tames, troughs, crop plots and drills need attention.
 -- It only reads game state on this PC. It changes nothing and sends nothing.
 -- Settings are in IcarusVanillaPlus_UpkeepBoard_settings.txt in ue4ss\Mods (options.lua). These are the defaults.
 
@@ -11,7 +11,6 @@ end
 
 local OPTIONS = {
     { "ENABLED", true, "false turns the whole board off" },
-    { "KEY", "F2", "The key that shows and hides the board: F1-F12 or a letter (UE4SS opens its console with F10)" },
     { "RADIUS_M", 100, "Only things within this many metres are checked" },
     { "TAMES", true, "Check tamed animals: food, water, health" },
     { "TROUGHS", true, "Check food and water troughs, pet bowls" },
@@ -47,9 +46,10 @@ local Scan = require("scan")
 local Rules = require("rules")
 local Panel = require("panel")
 local Bar = require("bar")
+local Menu = require("menu")
 Scan.log, Panel.log, Scan.debug = log, log, cfg.DEBUG
 
-local TICK_MS = 100          -- how often the key is checked
+local TICK_MS = 100          -- how often to check what to do
 local REFRESH_SECONDS = 1    -- how often the open board re-reads the world
 
 local want = { tame = cfg.TAMES, food = cfg.TROUGHS, water = cfg.TROUGHS, crop = cfg.CROPS, drill = cfg.DRILLS }
@@ -66,7 +66,7 @@ local function localController()
     return nil
 end
 
-local pressed = false        -- set by the key bind, handled on the game thread
+local pressed = false        -- set by the menu, handled in the next tick
 local open = false
 local refreshedAt = nil      -- nil means "read the world now"
 local seededWorld = nil
@@ -92,7 +92,7 @@ local function tick()
     if not open then return Panel.hide(world) end
 
     local pawn = pc.Pawn
-    if not valid(pawn) or pc.bShowMouseCursor == true then   -- dead, loading or in a menu
+    if not valid(pawn) or (pc.bShowMouseCursor == true and not Menu.isOpen()) then   -- dead, loading or in a menu
         refreshedAt = nil
         return Panel.hide(world)
     end
@@ -114,12 +114,11 @@ LoopInGameThreadWithDelay(TICK_MS, function()
         lastError = tostring(err)
         log("error: " .. lastError)
     end
-    Bar.tell(cfg.KEY, Panel.isShown())
 end)
 
-if Key[cfg.KEY] then
-    RegisterKeyBind(Key[cfg.KEY], function() pressed = true end)
-    log("loaded, press " .. cfg.KEY .. " to show or hide the board")
-else
-    log("unknown KEY in the settings: " .. tostring(cfg.KEY))
-end
+Bar.start()
+Menu.start({ mod = "UpkeepBoard", folder = folder, log = log, entries = {
+    { id = "board", name = "Upkeep board", icon = "upkeep-board",
+        showing = function() return open end, choose = function() pressed = true end },
+} })
+log("loaded, press " .. Menu.key .. " to show or hide the board")
