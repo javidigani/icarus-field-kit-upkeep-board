@@ -34,21 +34,29 @@ input[type=text],textarea{background:var(--row);border:1px solid var(--line);pad
 @media(max-height:520px){.demo{font-size:12.5px;padding:4px 10px}main{padding:6px 12px 10px;gap:6px}#tip{font-size:15px;line-height:1.3;min-height:5.35em}h1{font-size:20px}header{column-gap:14px}.panel>h2{padding:3px 10px;font-size:15px}.btn{min-height:36px;padding:3px 11px;font-size:15px}}
 #stage{position:relative;overflow:hidden;background:#34381c;border:1px solid #0c0d10;touch-action:manipulation}
 #view{position:absolute;inset:0;width:100%;height:100%}
-#board{position:absolute;right:12px;top:12px;width:min(400px,46%);background:#141414eb;border:1px solid #40403e;line-height:1.35}
+#board{position:absolute;right:12px;top:12px;width:min(420px,48%);background:#141414eb;border:1px solid #40403e;line-height:1.35}
 #board .rows{padding:8px 13px 2px}
-#board .r{display:grid;grid-template-columns:minmax(0,1fr) auto 48px;gap:0 14px;padding:1px 0}
+#board .r{display:grid;grid-template-columns:minmax(0,1fr) auto 24px 54px;gap:0 12px;padding:1px 0;white-space:nowrap}#board .r b{font-weight:300;text-align:right}
 #board .r i{font-style:normal}#board .r u{text-decoration:none;color:var(--mute);text-align:right}
 #board .more{padding:4px 13px 0}#board .foot{padding:6px 13px 9px;font-size:13px;color:var(--mute)}
-.under{position:absolute;left:10px;right:10px;bottom:10px;justify-content:space-between}
+#set{z-index:7;border:1px solid #5d6350;position:absolute;left:12px;top:46%;transform:translateY(-50%);width:440px;max-width:calc(100% - 24px);background:#141414f0;font-size:17px}
+#set .bar{padding:8px 14px}#set .bar span+span{font-size:14px}#set .list{padding:12px;display:grid;gap:5px}
+#set button{display:flex;align-items:center;gap:12px;width:100%;min-height:38px;padding:5px 12px;background:var(--row);border:0;text-align:left;color:var(--mute)}#set button:hover{background:#4a4a44}#set button[aria-pressed=true]{color:var(--ink)}
+#set i{width:20px;height:20px;border:2px solid #96967f;background:#14120e;padding:3px;flex:none}#set button[aria-pressed=true] i::before{content:"";display:block;height:100%;background:var(--amber)}
+#set .z{display:flex;align-items:center;gap:5px;padding-left:12px}#set .z button{width:auto;flex:none;gap:7px;padding-inline:8px;white-space:nowrap}#set .z>span:last-child{color:var(--mute);padding:0 12px 0 7px}#set .t{flex:1}#set button span:last-child{color:var(--mute)}#set p{margin:4px 12px 0;font-size:14px;color:var(--mute)}
+.wheeling #time,.wheeling #week{display:none}.busy .walk,.busy #prompt{visibility:hidden}
+.under{z-index:6;pointer-events:none;position:absolute;left:10px;right:10px;bottom:10px;justify-content:space-between}
 #prompt{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);background:#141414e6}
-.walk .btn{user-select:none;-webkit-user-select:none;touch-action:none}
-@media(max-width:700px){#stage{flex:none;height:560px}#board{width:auto;left:8px;right:8px;top:8px;font-size:14px}#prompt{bottom:225px}}
-@media(max-height:520px){#board{font-size:13px;width:310px;right:6px;top:6px}#board .r{gap:0 8px;grid-template-columns:minmax(0,1fr) auto 34px}#board .foot{font-size:12px}.under .btn{padding:3px 8px;font-size:14px}.under{gap:5px}.under .tools{gap:5px}#prompt{bottom:56px}}
+.under .btn{pointer-events:auto}.walk .btn{user-select:none;-webkit-user-select:none;touch-action:none}
+@media(max-width:700px){#stage{flex:none;height:560px}#set{top:auto;bottom:70px;transform:none;font-size:15px}#board{width:auto;left:8px;right:8px;top:8px;font-size:13px}#board .r{gap:0 8px;grid-template-columns:minmax(0,1fr) auto 20px 44px}#prompt{bottom:225px}}
+@media(max-width:959px) and (min-width:701px){#set{width:380px;font-size:15px}#set .bar{padding:5px 12px}#set button{gap:9px;padding:3px 10px}#set .z{padding-left:10px}#set .z button{gap:6px;padding-inline:6px}#set .z>span:last-child{padding:0 10px 0 5px}#set i{width:18px;height:18px}}
+@media(max-height:520px){#board{font-size:13px;width:338px;right:6px;top:6px}#board .r{gap:0 7px;grid-template-columns:minmax(0,1fr) auto 20px 42px}#board .rows,#board .foot{padding-inline:10px}#board .foot{font-size:11.5px}.under .btn{padding:3px 8px;font-size:14px}.under{gap:5px}.under .tools{gap:5px}#prompt{bottom:56px}}
 </style></head><body><main>
 <header><h1>Upkeep board</h1><p id="tip" role="status"></p></header>
 <div id="stage" tabindex="0" role="application" aria-label="Game view. W A S D or the arrow keys walk, drag to turn, E looks after the thing in front of you."><canvas id="view"></canvas><div id="board" aria-live="polite"></div><button class="btn" id="prompt"></button>
 <div class="tools under"><div class="tools walk"><button class="btn" data-w="left">Turn left</button><button class="btn go" data-w="up">Walk</button><button class="btn" data-w="down">Back</button><button class="btn" data-w="right">Turn right</button></div>
-<div class="tools"><button class="btn" id="f2"><kbd>F2</kbd>Show or hide</button><button class="btn" id="time">Let time pass</button><button class="btn" id="week">Start over</button></div></div></div>
+<div class="tools"><button class="btn" id="f2"><kbd>F2</kbd><span id="f2t">Menu</span></button><button class="btn" id="time">Let time pass</button><button class="btn" id="week">Start over</button></div></div>
+<div id="set" role="dialog" aria-label="Upkeep settings" hidden></div></div>
 </main>
 <script>{
 // The line at the top: says what just happened, then the next thing to try, and marks its control.
@@ -147,88 +155,145 @@ function compass(g,w,marks,cover){const y=26,mw=cover();let half=Math.min(230,w*
   if(api.dirty){api.dirty=false;view();cfg.draw()}requestAnimationFrame(loop)};
  requestAnimationFrame(loop);
  return api}
-const G=guide('You come back to your base after a week away. This mod lists everything nearby that needs care, on your screen while you play. The most urgent things are red and come first.',[
+// The F2 menu of the Vanilla+ mods, with the sizes, colours and texts of menu.lua and wheel.lua. It is drawn over
+// the box "host", in its middle or at --cx and --cy (in percent). list() gives the slices now: {name,pic,lit,on:()=>…} or, for a window, {name,pic,opens:true}.
+// A slice with more than one option has opts, a list of the same with an optional label. They slide out as a second layer.
+function wheel(host,list,choose,changed=()=>{}){
+ document.head.appendChild(document.createElement('style')).textContent=`.wheel{position:absolute;inset:0;z-index:5;background:#0006;user-select:none;-webkit-user-select:none;touch-action:none;cursor:default}
+.wheel svg{position:absolute;left:calc(var(--cx,50)*1%);top:calc(var(--cy,50)*1%);overflow:visible}.wheel path{fill:#141612e8;stroke:#7d8768;stroke-width:1.5}.wheel .h path{fill:#4b5340f5;stroke:#eef5cf;stroke-width:3}.wheel .on path{fill:#2b2816f0;stroke:var(--amber)}.wheel .on.h path{fill:#6a4d10f5;stroke:#ffd069}
+.wheel text{font-family:Saira,sans-serif;font-weight:300;text-anchor:middle;fill:#e6ecc9;font-size:var(--n)}.wheel .st{font:400 var(--s) Oxanium,sans-serif;fill:#a9a992}.wheel .on .st{fill:var(--amber);font-weight:600}
+.wheel circle{fill:#141612f2;stroke:#7d8768}.wheel .a{font:600 25px Oxanium,sans-serif;fill:var(--amber)}.wheel .b{font-size:min(var(--n),26px)}.wheel .c{font:400 min(var(--s),19px) Oxanium,sans-serif;fill:#a9a992}
+.wheel .opts{animation:wheel-out .16s cubic-bezier(.33,1,.68,1)}@keyframes wheel-out{from{transform:scale(.7);opacity:0}}@media(prefers-reduced-motion:reduce){.wheel .opts{animation:none}}`;
+ const box=host.appendChild(document.createElement('div'));box.className='wheel';box.hidden=true;box.setAttribute('role','menu');box.setAttribute('aria-label','F2 menu. Arrow keys and Enter choose.');
+ const DEAD=60,R=222,A=122,B=312,GAP=5,pt=(r,a)=>[r*Math.sin(a),-r*Math.cos(a)],esc=s=>s.replace('&','&amp;');let at=null,sub=null,scale=1;
+ const RIM=316,STEP=34,OR=383,OA=320,OB=446; // the second layer
+ const arc=(m,h,A,B)=>{const o=h-GAP/B,q=h-GAP/A,p=(r,a)=>pt(r,a).map(v=>v.toFixed(1)).join(' '),big=2*q>Math.PI?1:0;return `M${p(A,m-q)}L${p(B,m-o)}A${B} ${B} 0 ${2*o>Math.PI?1:0} 1 ${p(B,m+o)}L${p(A,m+q)}A${A} ${A} 0 ${big} 0 ${p(A,m-q)}Z`};
+ const wedge=(i,n)=>arc(i*2*Math.PI/n,Math.PI/n,A,B);
+ const entryAt=(x,y,n)=>x*x+y*y<DEAD*DEAD?null:Math.floor(Math.atan2(x,-y)/(2*Math.PI)*n+.5+n)%n;
+ // The slice and its option at this place. "open" is the slice whose k options are out. They come first beyond the rim.
+ const pointsAt=(x,y,n,open,k)=>{if(open!==null&&k>1&&x*x+y*y>RIM*RIM){const d=((Math.atan2(x,-y)*180/Math.PI-open/n*360+180)%360+360)%360-180,j=Math.floor(d/STEP+k/2);if(j>=0&&j<k)return [open,j]}return [entryAt(x,y,n),null]};
+ const isOn=e=>e.opts?e.opts.some(isOn):!e.opens&&e.on(),toggles=e=>e.opts?e.opts.some(toggles):!e.opens,optsOf=e=>e?.opts?.length>1?e.opts:[];
+ // A click on the big slice hides what is showing, or else takes the first option.
+ const target=()=>{const e=list()[at];return !e?null:sub!==null?e.opts[sub]:e.opts?e.opts.find(isOn)||e.opts[0]:e};
+ const lines=(s,most)=>s.length>most&&s.includes(' ')?[s.slice(0,s.lastIndexOf(' ')),s.slice(s.lastIndexOf(' ')+1)]:[s];
+ function mark(){const e=target(),[a,b]=box.querySelectorAll('.hub text');box.querySelectorAll('.big').forEach((g,i)=>g.classList.toggle('h',i===at));box.querySelectorAll('.opt').forEach((g,i)=>g.classList.toggle('h',i===sub));
+  a.textContent=!e?'':e.opens?'OPEN':e.on()?'HIDE':'SHOW';b.textContent=e?e.name:'Point at a mod'}
+ function draw(){if(box.hidden)return;const L=list(),w=box.clientWidth,h=box.clientHeight,c=getComputedStyle(box),X=(parseFloat(c.getPropertyValue('--cx'))||50)/50,Y=(parseFloat(c.getPropertyValue('--cy'))||50)/50,two=L.some(e=>optsOf(e).length),need=two?910:650;scale=Math.min(1,h*Math.min(Y,2-Y)/need,w*Math.min(X,2-X)/need);const big=Math.min(L.length>5?1.2:1.35,Math.max(1,14/(19*scale))),ob=Math.min(1.5,big);
+  box.style.setProperty('--n',19*big+'px');box.style.setProperty('--s',14*big+'px');
+  const O=optsOf(L[at]),t=(x,y,s,c='',q='')=>`<text class="${c}" x="${x}" y="${y}" ${q}>${s}</text>`;
+  box.innerHTML=`<svg viewBox="-320 -320 640 640" style="width:${640*scale}px;height:${640*scale}px;margin:${-320*scale}px">`+
+   (O.length?`<g class="opts">`+O.map((o,j)=>{const m=at*2*Math.PI/L.length+(j-(O.length-1)/2)*STEP*Math.PI/180,[x,y]=pt(OR,m),on=isOn(o),s=lines(o.label||(o.opens||O.filter(toggles).length>1?o.name:on?'Hide':'Show'),10),f=17*ob;
+    return `<g role="menuitem" class="opt${on?' on':''}"><path d="${arc(m,STEP*Math.PI/360,OA,OB)}"/><image href="${on&&o.lit||o.pic}" x="${x-20}" y="${y-(s[1]?44:36)}" width="40" height="40"/>${s.map((v,q)=>t(x,y+(s[1]?-2:6)+f+q*f*1.05,esc(v),'',`style="font-size:${f}px"`)).join('')}</g>`}).join('')+'</g>':'')+
+   L.map((e,i)=>{const [x,y]=pt(R,i*2*Math.PI/L.length),on=isOn(e),n=lines(e.name,13),two=n.length>1,st=toggles(e);
+   return `<g role="menuitem" class="big${on?' on':''}"><path d="${wedge(i,L.length)}"/><image href="${on?e.lit:e.pic}" x="${x-32}" y="${y-(two?66:56)}" width="64" height="64"/>${two?t(x,y+20,esc(n[0]))+t(x,y+20+21*big,esc(n[1])):t(x,y+(34),esc(e.name))}${st?t(x,y+34+20*big+(two?14:0),on?'ON':'OFF','st'):''}</g>`}).join('')+
+   `<g class="hub"><circle r="108"/>${t(0,-8,'','a')}${t(0,22,'','b')}${t(0,64,'F2 CLOSES','c')}</g></svg>`;mark()}
+ const from=ev=>{const r=box.firstChild.getBoundingClientRect(),L=list();return pointsAt((ev.clientX-r.left-r.width/2)/scale,(ev.clientY-r.top-r.height/2)/scale,L.length,at,optsOf(L[at]).length)};
+ const set=([v,s])=>{const other=v!==at,more=s!==sub;at=v;sub=s;if(other)draw();else if(more)mark()},show=on=>{box.hidden=!on;at=sub=null;draw();changed(on)};
+ const pick=()=>{const e=target();if(!e)return;show(false);choose(e)};
+ // On a touch screen the first tap lets the options slide out, because there is no pointing.
+ let tapped=false;box.addEventListener('pointermove',ev=>{if(ev.pointerType!=='touch')set(from(ev))});box.addEventListener('pointerdown',ev=>{ev.stopPropagation();const was=at;set(from(ev));tapped=ev.pointerType==='touch'&&was!==at&&optsOf(list()[at]).length>0});box.addEventListener('click',ev=>{ev.stopPropagation();if(tapped)return;set(from(ev));pick()});
+ // Left and right go round, up goes out to the options, down comes back.
+ addEventListener('keydown',ev=>{if(box.hidden)return;const L=list(),n=L.length,k=optsOf(L[at]).length,d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[ev.key];
+  if(k&&sub===null&&ev.key==='ArrowUp')set([at,0]);else if(k&&sub!==null&&d)set(ev.key==='ArrowDown'?[at,null]:[at,(sub+d+k)%k]);else if(d)set([at===null?0:(at+d+n)%n,null]);else if(ev.key==='Enter'&&at!==null)pick();else if(ev.key==='Escape')show(false);else return;ev.preventDefault();ev.stopImmediatePropagation()},true);
+ new ResizeObserver(draw).observe(box);
+ // One slice with one option in total: F2 shows or hides it without a menu.
+ return {get open(){return !box.hidden},draw,close(){if(!box.hidden)show(false)},press(){const L=list();if(!box.hidden)show(false);else if(L.length===1)choose(L[0].opts?L[0].opts[0]:L[0]);else if(L.length)show(true)}}}
+const G=guide('You come back to your base after a week away. This mod lists the animals, generators and drills nearby that need care, on your screen while you play. The most urgent things are red and come first.',[
  {id:'care',ask:'Press E to feed Biscuit, the hungry animal in front of you.',at:'#prompt'},
- {id:'walk',ask:'Walk with W, A, S and D or the arrow keys. The list changes as you look after things or walk away.',at:'[data-w=up]'},
- {id:'f2',ask:'Press F2, the key that hides the list.',at:'#f2'}]);
+ {id:'set',ask:'Press F2 to open the menu, point at "Upkeep settings" and click.',at:'#f2'},
+ {id:'row',ask:'Click "Full map" to see what needs care far away from you.',at:'#set .list'},
+ {id:'walk',ask:'Press Esc, then walk with W, A, S and D or the arrow keys, and look after more things with E.',at:'[data-w=up]'},
+ {id:'hide',ask:'Press F2 again and click "Nearby upkeep". That hides the list.',at:'#f2'}]);
 const $=id=>document.getElementById(id);
-// The mod's defaults, from config.lua.
-const CFG={RADIUS_M:100,LOW:35,CRITICAL:15,MAX_ROWS:12};
+// The mod's defaults, from main.lua.
+const CFG={RADIUS_M:100,TAMES:true,GENERATORS:true,DRILLS:true,LOW:35,CRITICAL:15,MAX_ROWS:12};
 const start=()=>[
  {id:'biscuit',kind:'tame',name:'Biscuit',x:BASE.x+8,y:BASE.y-1.6,food:9,water:48,health:82},
  {id:'clover',kind:'tame',name:'Clover',x:BASE.x+13,y:BASE.y-6,food:72,water:31,health:100},
- {id:'food',kind:'food',name:'Food trough',x:BASE.x+15,y:BASE.y-1,filled:false},
- {id:'water',kind:'water',name:'Water trough',x:BASE.x+17,y:BASE.y-10.5,filled:true},
- {id:'c1',kind:'crop',name:'Crop plot',crop:'Carrot',x:BASE.x+9,y:BASE.y-10,state:'ready',wet:true},
- {id:'c2',kind:'crop',name:'Crop plot',crop:'Carrot',x:BASE.x+11.5,y:BASE.y-12.5,state:'ready',wet:true},
- {id:'c3',kind:'crop',name:'Crop plot',crop:'Pumpkin',x:BASE.x+14,y:BASE.y-15,state:'growing',wet:false},
- {id:'drill',kind:'drill',name:'Deep mining drill',x:BASE.x+58,y:BASE.y-27,run:'nofuel'}];
-let things=start(),shown=true;
+ {id:'g1',kind:'generator',name:'Generator',x:BASE.x+15,y:BASE.y+1.5,run:'nofuel'},
+ {id:'g2',kind:'generator',name:'Generator',x:BASE.x+19,y:BASE.y+3,run:'nofuel'},
+ {id:'g3',kind:'generator',name:'Portable generator',x:BASE.x+12,y:BASE.y-13,run:'off'},
+ {id:'d1',kind:'drill',name:'Deep mining drill',x:BASE.x+36,y:BASE.y-34,run:'on'},
+ {id:'d2',kind:'drill',name:'Deep mining drill',x:BASE.x+58,y:BASE.y-27,run:'nofuel'},
+ {id:'far1',kind:'drill',name:'Extractor',x:BASE.x+462,y:BASE.y-40,run:'full'},
+ {id:'far2',kind:'generator',name:'Generator',x:BASE.x-1000,y:BASE.y+700,run:'nofuel'},
+ {id:'far3',kind:'tame',name:'Dusty',x:BASE.x+900,y:BASE.y-900,food:88,water:23,health:100}];
+let things=start(),shown=true,open=false;let walked=0;const busy=()=>open||F2.open;
 
-// The same rules as rules.lua: each check flags a severity (1 amber, 2 red) and a text.
+// The same rules as rules.lua: each check flags a severity (0 grey, 1 amber, 2 red) and a text.
 const checks={
  tame(r,flag){const parts=[];let worst=0;
   for(const m of['food','water','health'])if(r[m]<=CFG.LOW){parts.push(`${m} ${r[m]}%`);worst=Math.max(worst,r[m]<=CFG.CRITICAL?2:1)}
   if(worst){const s=parts.join(', ');flag(worst,s[0].toUpperCase()+s.slice(1))}},
- food(r,flag){if(!r.filled)flag(2,'Empty')},
- water(r,flag){if(!r.filled)flag(2,'Empty')},
- crop(r,flag){const n=`${r.name}: ${r.crop}`;
-  if(r.state==='ready')flag(1,'Ready to harvest',n);
-  if(r.state==='withered')flag(1,'Withered',n);
-  if(r.state==='growing'&&!r.wet)flag(1,'Dry soil',n)},
- drill(r,flag){if(r.run==='nofuel')flag(2,'Stopped, no fuel');else if(r.run==='full')flag(2,'Stopped, no free slot');else if(r.run==='stopped')flag(1,'Stopped')}};
-const LABELS=[['tame','tame','tames'],['trough','trough','troughs'],['crop','crop plot','crop plots'],['drill','drill','drills']];
+ generator:machine,drill:machine};
+function machine(r,flag){const m={nofuel:[2,'Stopped, no fuel'],full:[2,'Stopped, no free slot'],clogged:[1,'Stopped, clogged'],off:[0,'Switched off'],stopped:[1,'Stopped']}[r.run];if(m)flag(...m)}
+const LABELS=[['tame','tame','tames'],['generator','generator','generators'],['drill','drill','drills']],GROUP={tame:'TAMES',generator:'GENERATORS',drill:'DRILLS'};
 function makeBoard(records){
  const groups=new Map,counts={};
  for(const r of records){
-  checks[r.kind](r,(sev,status,name=r.name)=>{const k=name+'|'+status,g=groups.get(k)||{base:name,status,sev,dist:r.dist,n:0};
+  checks[r.kind](r,(sev,status,name=r.name)=>{const k=name+'|'+status+'|'+r.cell,g=groups.get(k)||{base:name,status,sev,cell:r.cell,dist:r.dist,n:0};
    g.n++;g.dist=Math.min(g.dist,r.dist);groups.set(k,g)});
-  const c=r.kind==='food'||r.kind==='water'?'trough':r.kind;counts[c]=(counts[c]||0)+1}
- const order=[...groups.values()].sort((a,b)=>b.sev-a.sev||a.dist-b.dist||(a.base+a.status<b.base+b.status?-1:1));
+  counts[r.kind]=(counts[r.kind]||0)+1}
+ const order=[...groups.values()].sort((a,b)=>b.sev-a.sev||a.dist-b.dist||(a.base+a.status+a.cell<b.base+b.status+b.cell?-1:1));
  const parts=LABELS.filter(l=>counts[l[0]]).map(l=>`${counts[l[0]]} ${counts[l[0]]===1?l[1]:l[2]}`);
  return {rows:order.slice(0,CFG.MAX_ROWS),more:Math.max(0,order.length-CFG.MAX_ROWS),
-  checked:(parts.length?'Checked '+parts.join(', '):'Nothing to look after')+` within ${CFG.RADIUS_M} m`,allGood:!order.length&&records.length>0}}
+  checked:!(CFG.TAMES||CFG.GENERATORS||CFG.DRILLS)?'Everything is turned off in the settings':(parts.length?'Checked '+parts.join(', '):'Nothing to look after')+(CFG.RADIUS_M?` within ${CFG.RADIUS_M} m`:' on the whole map'),allGood:!order.length&&records.length>0}}
 
 // Drawings. Each thing stands on y=0 of its own group.
-const trough=(on,c)=>`<ellipse cy="2" rx="56" ry="7" fill="#1f1a2a" opacity=".5"/><path d="M-40-20L-46 0h10l5-20M40-20L46 0h-10l-5-20" fill="#54392a"/><path d="M-54-42H54L44-12H-44Z" fill="#8d6243"/><path d="M-50-30H50L44-12H-44Z" fill="#6d4932"/>${on?`<path d="M-50-42Q-24-${c==='w'?54:58} 0-${c==='w'?50:52}T50-42Z" fill="${c==='w'?'#7cc3e0':'#d9b45c'}"/>`:'<path d="M-48-42H48L45-34H-45Z" fill="#33231b"/>'}`;
-const plot=r=>{const leaf=r.state==='withered'?'#8c7350':'#8fb35a',tall=r.state==='growing'?20:34,fruit=r.crop==='Carrot'?'#ee8a3c':'#e0702c';
- return `<path d="M-62-14H62L68 4H-68Z" fill="#7d563c"/><path d="M-60-14H60L56-24H-56Z" fill="${r.wet?'#3d2a24':'#8a6b55'}"/>`+[-40,-14,12,38].map(x=>r.state==='withered'?`<path d="M${x}-18q3-16 14-14M${x}-18q-4-12-12-8" stroke="${leaf}" stroke-width="4" fill="none"/>`:`<path d="M${x}-18q-12-${tall*.6}-10-${tall}q10 6 10 ${tall}q0-${tall*.7} 10-${tall}q4 14-10 ${tall}Z" fill="${leaf}"/>${r.state==='ready'?`<ellipse cx="${x}" cy="-19" rx="7" ry="6" fill="${fruit}"/>`:''}`).join('')};
+const generator=r=>{const on=r.run==='on',small=r.name[0]==='P';return `<ellipse cy="2" rx="60" ry="7" fill="#1f1a2a" opacity=".5"/>`+(small?`<path d="M-44-4V-58H44V-4M-44-30H44" fill="none" stroke="#2b2d33" stroke-width="6"/><rect x="-36" y="-50" width="44" height="40" fill="#b5532c"/><rect x="8" y="-42" width="28" height="32" fill="#4a4e57"/><path d="M14-34h16M14-26h16M14-18h16" stroke="#2b2d33" stroke-width="4"/>`:
+ `<rect x="-58" y="-10" width="116" height="10" fill="#2b2d33"/><path d="M-54-66H22V-10H-54Z" fill="#c7772f"/><path d="M-54-66l8-10H30l-8 10Z" fill="#e09a50"/><path d="M22-66l8-10V-14l-8 4Z" fill="#8a4d1e"/><rect x="30" y="-54" width="24" height="44" rx="4" fill="#6b7078"/><path d="M-20-76V-104h10v28" fill="#4a4e57"/><path d="M-46-54h34M-46-44h34M-46-34h34M-46-24h34" stroke="#7d431a" stroke-width="5"/>`)+
+ `<circle cx="${small?-14:8}" cy="${small?-30:-50}" r="7" fill="${on?'#78c85a':r.run==='off'?'#77776a':'#ee543a'}"/>${on?`<path d="M${small?-30:-16}-${small?66:112}q-10-10 2-18t2-16" stroke="#c9cbd0" stroke-width="5" fill="none" opacity=".6"/>`:''}`};
 const drill=r=>{const on=r.run==='on';return `<ellipse cy="2" rx="60" ry="8" fill="#1f1a2a" opacity=".5"/><path d="M-46 0L-16-150H16L46 0H32L8-128H-8L-32 0Z" fill="#c7772f"/><path d="M-34-50H34M-25-94H25" stroke="#8a4d1e" stroke-width="8"/><rect x="-26" y="-128" width="52" height="36" fill="#4a4e57"/><rect x="-6" y="-92" width="12" height="${on?92:74}" fill="#9da3ad"/><circle cx="0" cy="-110" r="8" fill="${on?'#78c85a':'#ee543a'}"/>${on?'<path d="M-30 0q30-26 60 0Z" fill="#a08a78"/>':''}`};
-const draw={tame:r=>animal(r,r.id==='biscuit'?'#c08a5a':'#d9cdbd',r.id==='biscuit'?'#7d5335':'#8f8176'),food:r=>trough(r.filled,'f'),water:r=>trough(r.filled,'w'),crop:plot,drill};
-const VB={tame:'-112 -146 184 156',food:'-62 -88 124 100',water:'-62 -88 124 100',crop:'-72 -72 144 84',drill:'-80 -156 160 166'};
+const draw={tame:r=>animal(r,r.id==='biscuit'?'#c08a5a':'#d9cdbd',r.id==='biscuit'?'#7d5335':'#8f8176'),generator,drill};
+const VB={tame:'-112 -146 184 156',generator:'-72 -150 144 162',drill:'-80 -156 160 166'};
 // What each chore is called, and what the page says once it is done.
-const job=r=>{const drill=r.run==='full';return {tame:['Feed',`You gave ${r.name} food and water`],food:['Fill','You filled the food trough'],water:['Fill','You filled the water trough'],
- crop:r.state==='ready'?['Harvest','You harvested the crop plot and planted it again']:r.state==='withered'?['Replant','You replanted the crop plot']:['Water','You watered the crop plot'],
- drill:drill?['Empty','You emptied the drill']:['Refuel','You refuelled the drill']}[r.kind]};
-const state=r=>{let t='',sev=0;checks[r.kind](r,(s,x)=>{if(s>sev){sev=s;t=x}});return {t,sev}};
+const the=r=>r.kind==='tame'?r.name:'the '+r.name.toLowerCase();
+const job=r=>r.kind==='tame'?['Feed',`You gave ${r.name} food and water`]:r.run==='off'?['Turn on',`You turned on ${the(r)}`]:r.run==='full'?['Empty',`You emptied ${the(r)}`]:['Refuel',`You refuelled ${the(r)}`];
+const state=r=>{let t='',sev=-1;checks[r.kind](r,(s,x)=>{sev=s;t=x});return {t,sev,bad:sev>=0}};
 const me={x:BASE.x,y:BASE.y,yaw:-10};
-const dist=r=>Math.hypot(r.x-me.x,r.y-me.y),near=()=>things.map(r=>({...r,dist:Math.round(dist(r))})).filter(r=>r.dist<=CFG.RADIUS_M);
+// The square of the game's map grid: 504 m wide, letters from the west, numbers from the north.
+const cellAt=(x,y)=>String.fromCharCode(65+Math.floor(x/504))+Math.floor(y/504+1),inRange=r=>!CFG.RADIUS_M||dist(r)<=CFG.RADIUS_M;
+const dist=r=>Math.hypot(r.x-me.x,r.y-me.y),near=()=>things.filter(r=>inRange(r)&&CFG[GROUP[r.kind]]).map(r=>({...r,cell:cellAt(r.x,r.y),dist:Math.round(dist(r))}));
 // A picture for every state a thing can be in, made when it is first needed.
-const TALL={tame:2.9,food:1.6,water:1.6,crop:1.5,drill:8},pics={};
+const TALL={tame:2.9,generator:3.1,drill:8},pics={};
 const picOf=r=>{const s=draw[r.kind](r);if(!pics[s]){pics[s]=picture(s,VB[r.kind]);pics[s].onload=()=>W.dirty=true}return {x:r.x,y:r.y,view:'pic',h:TALL[r.kind],foot:.94,img:pics[s]}};
 // The thing in front of you, close enough to reach.
-const reach=()=>things.map(r=>({r,d:dist(r),a:Math.abs(wrap(Math.atan2(r.y-me.y,r.x-me.x)/rad-me.yaw))})).filter(q=>q.d<(q.r.kind==='drill'?13:9.5)&&q.a<38).sort((a,b)=>!!state(b.r).sev-!!state(a.r).sev||a.d+a.a/6-b.d-b.a/6)[0]?.r;
-function prompt(){const r=reach(),b=$('prompt'),on=r&&state(r).sev;b.hidden=!on;if(on){const t=`<kbd>E</kbd>${job(r)[0]} ${r.kind==='tame'?r.name:'the '+r.name.toLowerCase()}`;if(b.innerHTML!==t)b.innerHTML=t}}
+const reach=()=>things.map(r=>({r,d:dist(r),a:Math.abs(wrap(Math.atan2(r.y-me.y,r.x-me.x)/rad-me.yaw))})).filter(q=>q.d<(q.r.kind==='drill'?13:9.5)&&q.a<38).sort((a,b)=>state(b.r).bad-state(a.r).bad||a.d+a.a/6-b.d-b.a/6)[0]?.r;
+function prompt(){const r=reach(),b=$('prompt'),on=r&&state(r).bad;b.hidden=!on;if(on){const t=`<kbd>E</kbd>${job(r)[0]} ${the(r)}`;if(b.innerHTML!==t)b.innerHTML=t}}
 function board(){const el=$('board');el.hidden=!shown;if(!shown)return;
  const b=makeBoard(near()),C=['#96967f','#fcb826','#ee543a'],note=b.more?`+${b.more} more`:b.allGood?'Everything looks fine':'';
- el.innerHTML=`<div class="bar">NEARBY UPKEEP</div><div class="rows">${b.rows.map(g=>`<div class="r"><span>${g.n>1?`${g.base} x${g.n}`:g.base}</span><i style="color:${C[g.sev]}">${g.status}</i><u>${g.dist} m</u></div>`).join('')}</div>${note?`<div class="more">${note}</div>`:''}<div class="foot">${b.checked}</div>`}
+ el.innerHTML=`<div class="bar">NEARBY UPKEEP</div><div class="rows">${b.rows.map(g=>`<div class="r"><span>${g.n>1?`${g.base} x${g.n}`:g.base}</span><i style="color:${C[g.sev]}">${g.status}</i><b>${g.cell}</b><u>${g.dist} m</u></div>`).join('')}</div>${note?`<div class="more">${note}</div>`:''}<div class="foot">${b.checked}</div>`}
 function paint(){board();prompt();W.dirty=true}
-const LOW=[{food:28},{water:12},{health:30}],OK={tame:{food:100,water:100,health:100},food:{filled:true},water:{filled:true},crop:{state:'growing',wet:true},drill:{run:'on'}},
- NEXT={tame:LOW,food:[{filled:false}],water:[{filled:false}],crop:[{state:'ready'},{wet:false},{state:'withered'}],drill:[{run:'nofuel'},{run:'full'}]},turn={};
-function care(){const r=reach();if(!r||!state(r).sev)return;const did=job(r)[1];Object.assign(r,OK[r.kind]);
+const LOW=[{food:28},{water:12},{health:30}],OK={tame:{food:100,water:100,health:100},generator:{run:'on'},drill:{run:'on'}},
+ NEXT={tame:LOW,generator:[{run:'nofuel'}],drill:[{run:'full'},{run:'nofuel'}]},turn={};
+function care(){if(busy())return;const r=reach();if(!r||!state(r).bad)return;const did=job(r)[1];Object.assign(r,OK[r.kind]);
  G.did('care',makeBoard(near()).allGood?`${did}. Everything near you has been looked after now, so the list has nothing left on it.`:`${did}, so it needs no more care and is off the list. In the game you do this work yourself. The mod only reminds you.`);paint()}
 let turnOf=0;
-$('time').onclick=()=>{for(let n=0;n<things.length;n++){const r=things[turnOf++%things.length];if(state(r).sev)continue;
-  const l=NEXT[r.kind],i=turn[r.id]=(turn[r.id]??-1)+1;Object.assign(r,l[i%l.length]);const now=state(r),seen=dist(r)<=CFG.RADIUS_M;
-  G.say(`Some time has passed, and ${r.kind==='tame'?r.name:'the '+r.name.toLowerCase()} needs care again: ${now.t.toLowerCase()}. ${!seen?'You are too far away for the list to show it.':now.sev>1?'The list shows it in red, because it is urgent.':'The list shows it in amber, because it can wait a little.'}`);return paint()}
- G.say('Everything already needs care, so there is nothing new. Look after something first.')};
+$('time').onclick=()=>{for(let n=0;n<things.length;n++){const r=things[turnOf++%things.length];if(state(r).bad||!CFG[GROUP[r.kind]])continue;
+  const l=NEXT[r.kind],i=turn[r.id]=(turn[r.id]??-1)+1;Object.assign(r,l[i%l.length]);const now=state(r),seen=inRange(r);
+  G.say(`Some time has passed, and ${the(r)} needs care again: ${now.t.toLowerCase()}. ${!seen?'It is too far away for the range you have set, so the list does not show it.':now.sev>1?'The list shows it in red, because it is urgent.':'The list shows it in amber, because it can wait a little.'}`);return paint()}
+ G.say('There is nothing new, because everything the list covers already needs care. Look after something first.')};
 $('prompt').onclick=()=>{care();$('stage').focus({preventScroll:true})};
 addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)care()});
-const W=world({canvas:$('view'),me,land:terrain(8,M,23,false),clearY:-8,huts:[{x:36,y:-6,s:1},{x:31,y:-27,s:1.2}],speed:9,run:30,far:()=>true,blocked:()=>false,things:()=>things.map(picOf),
+const W=world({canvas:$('view'),me,land:terrain(8,M,23,false),clearY:-8,huts:[{x:36,y:-6,s:1},{x:31,y:-27,s:1.2}],speed:9,run:30,far:()=>true,blocked:()=>busy(),things:()=>things.map(picOf),
  hud:(g,w)=>{if(w>700)W.compass(g,w-(shown?$('board').offsetWidth+12:0),[],()=>0)},
- moved(){board();prompt();if(near().length<things.length)G.did('walk','The list covers only things within 100 m of you. You have walked so far that something is too far away now, so it is not on the list until you come back.')},draw:prompt});
-const toggle=()=>{shown=!shown;paint();G.did('f2',shown?'The list is back on your screen. It also hides by itself while a game menu is open.':'The list is hidden, and F2 brings it back. If you use more Vanilla+ mods, F2 opens a menu instead, where you choose what to show.')};
-$('f2').onclick=toggle;addEventListener('keydown',e=>{if(e.key==='F2'){e.preventDefault();toggle()}});
-$('week').onclick=()=>{things=start();shown=true;Object.assign(me,{x:BASE.x,y:BASE.y,yaw:-10});paint();G.reset()};
+ moved(d){board();prompt();walked+=d;if(walked>25)G.did('walk',`The distances change as you walk. The letter and number before them, such as ${cellAt(me.x,me.y)}, name a square on the game's map, so you know where to go.`)},draw:prompt});
+// ---- The settings window of window.lua, and the F2 menu ----
+const ROWS=[['TAMES','Tames: food, water and health'],['GENERATORS','Generators: stopped or out of fuel'],['DRILLS','Drills, extractors and ice borers: stopped']],RANGES=[[100,'100 m'],[500,'500 m'],[0,'Full map']];
+function panel(){const at=document.activeElement?.dataset?.r;$('set').hidden=!open;$('stage').classList.toggle('busy',busy());$('f2t').textContent=open?'Close settings':F2.open?'Close menu':'Menu';if(!open)return;
+ $('set').innerHTML=`<div class="bar"><span>UPKEEP SETTINGS</span><span>ESC CLOSES</span></div><div class="list">${ROWS.map(([k,t],i)=>`<button data-r="${k}" aria-pressed="${CFG[k]}"><i></i><span class="t">${t}</span><span>${i+1}</span></button>`).join('')}<div class="z"><span class="t">Range</span>${RANGES.map(([v,t])=>`<button data-r="r${v}" aria-pressed="${CFG.RADIUS_M===v}"><i></i>${t}</button>`).join('')}<span>4</span></div><p>Click a row or press its number.</p></div>`;
+ if(at)$('set').querySelector(`[data-r=${at}]`)?.focus()}
+const NAMES={TAMES:'tamed animals',GENERATORS:'generators',DRILLS:'drills'};
+function flip(k){CFG[k]=!CFG[k];G.did('row',`The list ${CFG[k]?'covers':'leaves out'} ${NAMES[k]} ${CFG[k]?'again':'now'}. The mod remembers your choice the next time you play.`);panel();paint()}
+function range(v){CFG.RADIUS_M=v;G.did('row',v?`The list covers everything within ${v} m of you now.`:'The list covers the whole map now. E3 or B5 is the square on the map where you find a thing. In a friend\'s game, machines beyond about 500 m only show for the host.');panel();paint()}
+const press=n=>n<4?flip(ROWS[n-1][0]):range(RANGES[(RANGES.findIndex(q=>q[0]===CFG.RADIUS_M)+1)%3][0]);
+const settings=on=>{open=on;panel();if(on)G.did('set','These are the settings. Everything with an amber square is on the list when it needs care.');else $('stage').focus({preventScroll:true})};
+const MENU=[{id:'board',name:'Nearby upkeep',pic:'data:image/webp;base64,UklGRj4EAABXRUJQVlA4TDEEAAAvf8AfECfluG0jSaKrMVlM/unNe/Yop+G4bSNJogvznPyjmwQmhGO37LiRJEWKmoVD/706S+7JXK5s206TdZO0lxruDp9MnrkwCXdJU33RFgAnzUU4i+toHDs8+2X3Iz8GC3HFjh+o4JYMSHDIOj5/ozHV5IuFqh8yKywkIFDhkglLJWRURKgiguILG5pULF2aIgwZmqRGULwQgACtEcCACEmNHK6AAhZWgqhDZgGfwkgTAJGA8EGqQCQgASgADQ+AVoAPCA2EuirICoiCVUIdvnBEkImKKvSIIAwVKghSODoEAaVAoPipmWQwZCPNZf4ny9DREfpAofoTgIFUEKqwSdi42y7Rn9h3/geT2+n/OQd9dUozM/b3qH/PqN6MbWZSMt0O2Whzzxx337K7C9q9ve+1hIRt2wu6sW3bna3anVfrfLNtG8Vse+8v7Um+NF8yb1dE/ycA/3cen3O3qd9fkVUHaWaUp953naPg0V56uegiqaM8FHJrF2luh38jl5H2Uf98Xk369SZevXLa583EbDex+L7T1hK3xsDlbdtihQ3S+OlNHQXpZoqIG3htYCPRKmEHKPjeJVVfWWnbWQfBLyQiKpW1VEFEe6pDGWuJPcGL2T1j4JOoOzpE+55qvR9n7XjOW0tBe0TV6NG2uSEa94jdDnY5KRMkpQf0iNZ9VsQMswY/sN70q459FoTHHDoQFayG2DVgLyPNHkl1LGoMDbKW1Q12HmnnCkq/yKKpGaEDnENhrE9n9Hqj5GAtbywTwFViNn8Fu5uYDwVdOs+iBgBz9HbMAT+b2HFyMMGjB8TclwqDh3jrBUXs523R65sbBoP5ZDBRDl6cYOmea0uE2cMmDgrClT1Gtu7rrksNheE8MpolCMlnTUxjNteYeSQJ8SvsSiPDLyUB+YM2zTd1UxZiJo/Zc8rUSmFARGn9dksCpgbEAYh492TpppNDsxVPpgMRDgg+PVspxuijL+LMPfPFF3PRvsCAqbPwxnJTLf64aarSH1/7zQxE+QPFZgrgEbSZaINX0MNrg2dQe1HvYhW8g8sHdTamwUNA2cINR0YvHKnvvI4/N/eRs/fZMuGuCVsujblq7JItaHBVA6ytcFWFPeGDbhoMtwfdGm8h/q1GNyxO1FiA2/PsnIUFGok2oVd1PGQt2Wku5LiqF1bPU1FSorAkUs+zKyOgakWvrFZVIMMurFaNfLs2z0pj30ZUq2F5kYpKILqE1EW2fbqgcuWFT7ZhrWvWwvpE1yTah1639ELgPLfMk5ARcEkgQwJWu2Q1RM5xyRwZl8bcMXZJBhrc0QChFe6okBI+6IrBcClod0U7xF51xVU5vwc+I+Veu/aS8pm8CVW7Xe2qCXn1qht23VDVi4vcqdgZaVfkTsXOSGk3SFkPy+sVdENau2rCtglVu7S9qme2PVPtlfYfrAA=',lit:'data:image/webp;base64,UklGRogEAABXRUJQVlA4THwEAAAvf8AfEDfmOJIkR8meu0P4gP8fjOOp2XaDQdtIjjz7DdDzZ/IEHkMbWJFtu4p6k6MBdODfAUr4zMzcuhtiJEmKnO89mH0WSzbJXDnEzDru/Z3raAuAW8FD3OU6ldY9Hv+w/v/6YMy3AgAdHMIBDsIhjGoDoxUMEAFWEgkY0EdnRNWDBZiIQOE0BKoCVvkXQxAiviCQLLQZEVvpXBwryXd0AtVYqAacBZN4SBgICkGqkMSyRPrhV0i6UotBDQQJMmOqJNCsZd5R4avjOLKLxeMGO5q/RZza5Z1habPaRvIKVYWv1nVmGWT5tcHMF7Mqji7H/v96Wl05PMxs8H3O8+3e5Pt5na8uFivbTeyKvzGNYxkua1ksUTHYmMvqd5mWCIZPMF9+QiBADyGBmEqA4ST6B6mmIjQ0h0RKQUwgWprBAgDEDiUKHIeARG9VQ8qSiBscPaiGkJlBkEgxij8AWRQy1zAY8aifl3FzNrAcSwUFAYAMSZKda9u2bdu2bdve8ayNWdv2bjxsOjNyMjLPqMyI6P8EwH87T589uEcVdyWPbSaKpzhqVf+qInaqk9YNXCbkKQ6KG1lHKNYA9ya3F8p13bOxhVBvp2NHZLWNrQSyt46Ht6zWRWDHa9h7wh8hVlYsqddywNR5eqYJbOZ6DRez+AqxpiJ2o45jN6Pm1kA1A/z3LGb+TKuDhJmXj4tHdBHo4bjjucUKd5EapcLceJbSqiWoWmtwt7NiFpEar8Y1+8UpDBLo3oB+nyU9SGlephpz142StNKosqtRv/JkBdsIcWsMN02JNV6gPaDvZCkWURqN4jbxMbqgOgP6TZbyJ0LzlqF4aLH4cpjmCahdZ9Tyf9DhLrilC4B5oUB23wzom1nIx4QWV0NxW2Aeo1ZrDOAPZKGP0uHhOO7EyMZzQOMF3ANCSU1wDdUq90sAja+zNH6kw2srolSr9poOes/quESIFy3XktG48+g58aD5TZbW/YR4Zn0dQ6AkL+u5S4nTu5m1J0vzdkrMU8qa9EzXS1qcNqy8Oed1XSXGnDShXQ1DTuoqJMfMSStHdGhZqUxJHcvSfXKrBWJHJXVIGx92xVF9+1yxU99uV3ChrtPgjGu6rrvjpa5X7viZp6fwhzv4m54v4BC+ocODU7gI58Ex/OKUmv8KzuG9l1Qu7gEHMX94dP9cdo6/9+Qd/H2zsbB2ZMpwew03ZfFSW0XBFG5rKw/GTraVNyexrJ1CojncWWEFkA8KncHg6Qp94PlTM0ugj0JkEjeQVYi7nWWmvrhIFsDovjKe8ZGYF/Jg1vxMWU/Ip9VTFuabxS1kpba8fWqkti2lZC3A8GkyngikJwr5NNM2VZfZMmwyjbvYpgsYP902kXncwC4BCPa1S6AwP9MmYT4F9jbxQHKMTcbQWLzUHlGgwW3t4YHoZHt4KollbRESqXBvW3ggu9AWEZ2/Bm4Q0kZmRULq6Q2X9TbLy4bTayebZFYkC+SSa0uCN8sHSfDUIiFtB4YHCUfUesuGmzZc5qk1km0wzcsiav+BFQ==',on:()=>shown},{id:'settings',name:'Upkeep settings',pic:'data:image/webp;base64,UklGRooEAABXRUJQVlA4TH4EAAAvf8AfEG/kOJIkR8ke4I8B+G+e5qWm3XDUSJIjRfX6Pf7slsU9XTmKJFuKsj+LAMTg3wDXOY4P1oYc23bbBg8Q8amcC1D/pagA7bNk75gRPl60BcDh+Bd+9OzVFfkgOIeNlkNYbbZtxD8xSMKAIAgigyAUCkVAVq7MKAoSBkosPK0ggYgIFBCNIypWsEAxUYMCthQ3MCQE4oUFaF3a0EAJAFjVocEkRhAlZCyxKJ6yeAJVBrNjov/Bq7EEMoZArRoYDEEMLcV/kQzHV0tsy6sFQDAITm2rqh/+jV8RNYQX5dIyUywOSPPWTVpyTwamNsn31z7sZLF7fjMrZlYc34/79JN+vsWGbJ7uuOT67ricP+Nwej3Ta7bp8pxJIu22tTVOcHd3pzh1dxcc6i1eimvdHYcfPaTJ877v88w31nozk2SeTKaTiP5DcCNJkeTsuhPzzTTUfeDv/9mZygYlQckXmBglvTC9lLTDOJTUwjiUHIOJETKXD+M6aM2//2VlazYwvhXPnsfyXS7JPjtsoR8qaeGZz56DpZjdzjWmAqjAVLIlizkysBQzl28zcxdKm0mVM7NhoCnma59NFEKlTIQB8/KBppj5tmO0OoAKEss+WZ/N4q3HU8zHBw0m+J+dETm5O+JesOyTYNYGvsvmqVE5HKti3vVhVcRzDjlky4QROsJxfWYsw7EZkKpF/aSYwYn36XSSmQEDUTEfOslCOX2JGTZUFaLYjqLCNZQUtkG8mO21ct1ghOmUa/ooPumk5CdH8iwva/KFVmJxrTXpZ4VaujWluCTXaPkZz8AkvqJVpB+TPq0mDUY7Vco1atSK/K5gJHF8rSqbCnC4GGp16ZZ/wcG3Hq7H8DjQSi1kqHc+UCvxXcThBy83j8/aS5tf3WMR5xKqNzjgDnT/0SZZ6TnI8DxSaNXMaBFYVqvlbXTqjgsWemlHwRVn8vHb+4UXWCBtgC/FaWKBeKlEEJv05dg+9qm5+kRWtmAyPwIvEpmin617It0c+KEoSbONJg2My3IiVw5Q3ToouxYoUChkmH0CM7if+6FTMHV2AnVogbhAntwnJCRrSkTMRfbsEKZSCyUBfAKZLjFpBCRkQIwLfEfIfBXjAt8VMoL38YDCgx+U5MCMk39iC6VXyYV5KCZF4bpTI8amcN3ZuyBiwx5kT3gs/cKbxnbfC4EOboQLDjDwCXTzHgc+76mTM+9BMe/rUDvvQzHv5dfQDyFp3otk3t8CmffflDDvR7Xu4fpvVpaCbAnrHmR7P7tbh0y+HCd1K5PhknjXvXxk5c3A9vBpYiVgkRxfTX3dfyXQ0Xzfo5tRpFdr+vte0Xrfr4HRJK019X3fpNb0972j775/O/VzjxHGJi+u6Z97kT/3e0f+3NPRlEYuloPn6HzwHqJvPLh6SsyZ69DC1ffxogyuXKTvQ9mA9r3kQpeXIbq+F60dsb6f0Nh+Y3hPgn0/xPue7PXU+77Wk+97I9/3R7rv8XKkaPd9Ttvz5Ppeyff90u97pt/3Tb/vnX7ffxT4v4f/sqMB',opens:true}];
+const F2=wheel($('stage'),()=>MENU,e=>{if(e.opens)return settings(true);shown=!shown;paint();G.did('hide',shown?'The list is back on your screen. It also hides by itself while a game menu is open.':'The list is hidden. It stays that way until you choose it in the F2 menu again.');$('stage').focus({preventScroll:true})},
+ on=>{$('stage').classList.toggle('wheeling',on);panel();if(on)G.say('This is the menu of the mod. Point at what you want and click. If you use more Vanilla+ mods, they are all in this one menu.')});
+const f2=()=>open?settings(false):F2.press();
+$('set').onclick=e=>{const b=e.target.closest('[data-r]');if(b)b.dataset.r[0]==='r'?range(+b.dataset.r.slice(1)):flip(b.dataset.r)};
+$('f2').onclick=f2;addEventListener('keydown',e=>{if(e.key==='F2'){e.preventDefault();if(!e.repeat)f2()}else if(open&&e.key==='Escape')settings(false);else if(open&&/^[1-4]$/.test(e.key)&&!e.repeat)press(+e.key)});
+$('week').onclick=()=>{things=start();shown=true;Object.assign(CFG,{TAMES:true,GENERATORS:true,DRILLS:true,RADIUS_M:100});walked=0;F2.close();open=false;panel();Object.assign(me,{x:BASE.x,y:BASE.y,yaw:-10});paint();G.reset()};
 paint();
 }</script></body></html>

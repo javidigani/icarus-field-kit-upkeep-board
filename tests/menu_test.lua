@@ -101,26 +101,44 @@ local function wheel()
     for v in pairs(viewport) do if v.Visibility == 0 then check("one wheel at most", w, nil); w = v end end
     return w
 end
-local function texts()
+local function big() return wheel().WidgetTree.RootWidget.kids[2].child.kids end
+-- What can be read in the big slices and the middle, and in the options that are out.
+local function read(kids)
     local out = {}
-    if not wheel() then error(table.concat(logs, "\n")) end
-    for _, s in ipairs(wheel().WidgetTree.RootWidget.kids[2].child.kids) do
+    for _, s in ipairs(kids) do
         local t = rawget(s.child, "Text")
         if t then out[#out + 1] = (t:gsub("\n", " ")) end
     end
     return table.concat(out, "|")
 end
-local function point(i, n)
-    local a = (i - 1) / n * 2 * math.pi
-    mouse = { X = 960 + 200 * math.sin(a), Y = 540 - 200 * math.cos(a) }
+local function texts()
+    if not wheel() then error(table.concat(logs, "\n")) end
+    return read(big())
+end
+local function out()
+    local found
+    for _, s in ipairs(big()) do
+        if s.child.class == "CanvasPanel" and s.child.Visibility ~= 1 then check("one layer at most", found, nil); found = s.child end
+    end
+    return found
+end
+local function options() return out() and read(out().kids) or "" end
+local function aim(degrees, radius)
+    local a = math.rad(degrees)
+    mouse = { X = 960 + radius * math.sin(a), Y = 540 - radius * math.cos(a) }
     tick()
+end
+-- Points at slice i of n, or at option j of its k options.
+local function point(i, n, j, k)
+    aim((i - 1) / n * 360, 200)
+    if j then aim((i - 1) / n * 360 + (j - (k + 1) / 2) * 34, 380) end
 end
 local function click() checkbox.checked = not checkbox:IsChecked(); tick() end
 
 -- The tests ---------------------------------------------------------------------------------------
 local on = {}
-local function toggle(id, name)
-    return { id = id, name = name, icon = id, showing = function() return on[id] == true end,
+local function toggle(id, name, label)
+    return { id = id, name = name, label = label, icon = id, showing = function() return on[id] == true end,
         choose = function() on[id] = not on[id] end }
 end
 
@@ -130,17 +148,18 @@ check("the key by default", menu.key, "F2")
 press(2); check("shown at once", on.board, true); check("no wheel for one", wheel(), nil)
 press(2); check("hidden again", on.board, false)
 
--- A second mod: now there is a wheel, and only one.
-mod("NetworkGraph", { toggle("graph", "Power & water"), toggle("wiring", "Wiring") })
+-- A second mod: now there is a wheel, and only one. Two views of one mod are one slice.
+mod("NetworkGraph", { toggle("graph", "Power & water", "Power & water"), toggle("wiring", "Wiring", "Wiring") }, { name = "Network graph" })
 press(2)
-check("three places", texts(), "Upkeep board|OFF|Power & water|OFF|Wiring|OFF||Point at a mod|F2 CLOSES")
+check("two places", texts(), "Upkeep board|OFF|Network graph|OFF||Point at a mod|F2 CLOSES")
+check("no options yet", options(), "")
 check("the game's mouse", pc.bShowMouseCursor, true)
 check("others know", menu.isOpen(), true)
 press(2); check("closed with the key", wheel(), nil); check("mouse given back", pc.pushed, 0)
 
--- All five. Settings come last, and the choice of another mod than the one that draws works.
+-- All five. The choice of another mod than the one that draws works.
 local window, closes = false, 0
-local minimap = mod("Minimap", { toggle("minimap", "Minimap"), { id = "settings", name = "Minimap settings", icon = "settings",
+local minimap = mod("Minimap", { toggle("minimap", "Minimap"), { id = "settings", name = "Minimap settings", label = "Settings", icon = "settings",
     choose = function() window = true; pc.pushed = pc.pushed + 1; pc.bShowMouseCursor = true end } },
     { onKey = function() if not window then return false end; window, closes = false, closes + 1; pc:PopUIInput(); return true end })
 tickers[#tickers + 1] = function() minimap.setWindow(window) end
@@ -148,17 +167,31 @@ mod("OrbitalNotepad", { toggle("tasks", "To-do list") })
 mod("CairnAtlas", { toggle("atlas", "Cairn atlas") })
 on.minimap = true
 press(2)
-check("all of them", texts(), "Minimap|ON|Upkeep board|OFF|Power & water|OFF|Wiring|OFF|Cairn atlas|OFF|To-do list|OFF|Minimap settings||Point at a mod|F2 CLOSES")
+check("all of them", texts(), "Minimap|ON|Upkeep board|OFF|Network graph|OFF|Cairn atlas|OFF|To-do list|OFF||Point at a mod|F2 CLOSES")
 click(); check("a click in the middle does nothing", wheel() ~= nil, true)
-point(5, 7); check("says what a click does", texts():match("SHOW|Cairn atlas"), "SHOW|Cairn atlas")
-point(1, 7); check("or hides", texts():match("HIDE|Minimap|"), "HIDE|Minimap|")
-point(5, 7); click()
+point(4, 5); check("says what a click does", texts():match("SHOW|Cairn atlas"), "SHOW|Cairn atlas")
+check("one option has no second layer", options(), "")
+point(1, 5); check("or hides", texts():match("HIDE|Minimap|"), "HIDE|Minimap|")
+check("options slide out", options(), "Hide|Settings")
+check("from under the slice", out().RenderScale.X > 0.7 and out().RenderScale.X < 1, true)
+tick(15); check("all the way", out().RenderScale.X, 1); check("clear", out().RenderOpacity, 1)
+point(1, 5, 2, 2); check("an option", texts():match("OPEN|Minimap settings"), "OPEN|Minimap settings"); check("still out", options(), "Hide|Settings")
+aim(100, 380); check("another mod from outside", options(), "")
+point(4, 5); click()
 check("chosen", on.atlas, true); check("closed after the choice", wheel(), nil); check("mouse free", pc.bShowMouseCursor, false)
 press(2); check("shows as on", texts():match("Cairn atlas|(%u+)"), "ON")
 press(27); check("Esc closes", wheel(), nil)
 
+-- A click on the big slice shows the first option, and hides whichever is showing.
+press(2); point(3, 5); click(); check("the first one", on.graph, true)
+on.graph = false; press(2); point(3, 5, 2, 2); check("names", options(), "Power & water|Wiring"); click()
+check("the second one", on.wiring, true); check("not the first", on.graph, false)
+press(2); point(3, 5); check("knows what shows", texts():match("HIDE|Wiring"), "HIDE|Wiring"); click(); check("hidden", on.wiring, false)
+press(2); point(1, 5, 1, 2); click(); check("hidden by its option", on.minimap, false)
+press(2); point(1, 5); check("then it says show", options(), "Show|Settings"); check("and is off", texts():match("^Minimap|(%u+)"), "OFF"); press(2)
+
 -- A window of a mod: the key closes it and doesn't open the menu at once.
-press(2); point(7, 7); click()
+press(2); point(1, 5, 2, 2); click()
 check("the window is open", window, true); check("without the wheel", wheel(), nil)
 press(2); check("the key closes the window", closes, 1); check("and no more", wheel(), nil)
 tick(30); press(2); check("later it opens the menu", wheel() ~= nil, true)
@@ -182,6 +215,40 @@ for n = 2, 8 do
     end
     check("picture", exists(PICTURES .. "wedge-" .. n .. ".png") and exists(PICTURES .. "wedge-" .. n .. "-edge.png"), true)
 end
+
+check("pictures of the second layer", exists(PICTURES .. "option.png") and exists(PICTURES .. "option-edge.png"), true)
+
+-- The second layer: more options than fit over their own slice reach over the slices beside it.
+local function at(degrees, radius, slices, open)
+    local a = math.rad(degrees)
+    local i, j = menu.pointsAt(radius * math.sin(a), -radius * math.cos(a), slices, open)
+    return tostring(i) .. "," .. tostring(j)
+end
+for n = 2, 8 do
+    for k = 2, 6 do
+        local slices = {}
+        for i = 1, n do slices[i] = { options = {} }; for j = 1, k do slices[i].options[j] = {} end end
+        for i = 1, n do
+            for j = 1, k do
+                for _, off in ipairs({ -16, 0, 16 }) do
+                    check("option", at((i - 1) / n * 360 + (j - (k + 1) / 2) * 34 + off, 380, slices, i), i .. "," .. j)
+                end
+            end
+            check("the slice itself", at((i - 1) / n * 360, 300, slices, i), i .. ",nil")
+            check("not open yet", at((i - 1) / n * 360, 380, slices, nil), i .. ",nil")
+        end
+    end
+end
+
+-- Alone with two options, a mod has both as big slices, also when its files are from version 1.
+tickers, keys, shared, viewport, pc.pushed, pc.bShowMouseCursor = {}, {}, {}, {}, 0, false
+mouse = { X = 960, Y = 540 }
+mod("Minimap", { toggle("minimap", "Minimap"), { id = "settings", name = "Minimap settings", label = "Settings", icon = "settings", choose = function() end } })
+press(2); check("both big", texts(), "Minimap|OFF|Minimap settings||Point at a mod|F2 CLOSES"); press(2)
+shared["IcarusVanillaPlus_NetworkGraph.menu"] = "1\ngraph\tPower & water\ttoggle\t0\ta.png\tb.png\nwiring\tWiring\ttoggle\t1\tc.png\td.png"
+mouse = { X = 960, Y = 540 }; press(2); check("an older mod beside it", texts(), "Minimap|OFF|Network graph|ON||Point at a mod|F2 CLOSES")
+point(2, 2, 1, 2); check("its options", options(), "Power & water|Wiring"); click()
+check("it gets the choice", shared["IcarusVanillaPlus_NetworkGraph.menu.pick"], "1;graph")
 
 -- The key is kept in one file beside the mods.
 local base = os.tmpname()
