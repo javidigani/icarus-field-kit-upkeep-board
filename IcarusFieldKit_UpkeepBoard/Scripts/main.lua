@@ -1,12 +1,12 @@
--- IcarusVanillaPlus_UpkeepBoard
+-- IcarusFieldKit_UpkeepBoard
 -- The menu (F2) shows or hides the board: which tames, machines and placed things need attention.
 -- It also opens the settings window (window.lua): what to check, and how far away.
 -- It only reads game state on this PC. It changes nothing and sends nothing.
--- Settings are in IcarusVanillaPlus_UpkeepBoard_settings.txt in ue4ss\Mods (options.lua). These are the defaults.
+-- Settings are in IcarusFieldKit_UpkeepBoard_settings.txt in ue4ss\Mods (options.lua). These are the defaults.
 
 local Renamed = require("renamed")
 if Renamed.oldCopyIsOn(debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\][Ss]cripts[/\\]") or ".") then
-    print("[IcarusVanillaPlus_UpkeepBoard] " .. Renamed.MESSAGE .. "\n")
+    print("[IcarusFieldKit_UpkeepBoard] " .. Renamed.MESSAGE .. "\n")
     return
 end
 
@@ -29,7 +29,7 @@ local OPTIONS = {
 }
 
 local Options = require("options")
-local function log(msg) print("[IcarusVanillaPlus_UpkeepBoard] " .. msg .. "\n") end
+local function log(msg) print("[IcarusFieldKit_UpkeepBoard] " .. msg .. "\n") end
 Options.log = log
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")

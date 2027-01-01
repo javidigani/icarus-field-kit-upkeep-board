@@ -1,10 +1,11 @@
--- The menu of Icarus Vanilla+: one key opens a wheel with everything the mods can show, and a
+-- The menu of Icarus Field Kit: one key opens a wheel with everything the mods can show, and a
 -- click shows or hides it. Each mod is one slice of the wheel. When it has more than one option,
 -- they slide out as a second layer of smaller slices while the mouse points at the mod. Every mod that has something to show carries the same copy of this
 -- file, wheel.lua and the menu folder, so each one works alone. With several of them, one mod
 -- draws the wheel for all.
 --
--- The mods only talk through shared variables of UE4SS, all of them short texts:
+-- The mods only talk through shared variables of UE4SS, all of them short texts. They have the name
+-- from before the mods were renamed, so that older and newer versions share one menu:
 --   IcarusVanillaPlus_<Mod>.menu       what this mod adds to the wheel (see publish)
 --   IcarusVanillaPlus_<Mod>.menu.pick  "number;id": the player chose this entry
 --   IcarusVanillaPlus.menu             "1" while the wheel is open
@@ -23,8 +24,9 @@ local DEAD_ZONE = 60    -- this close to the middle, nothing is chosen
 local RIM = 316         -- from here on, the mouse is in the second layer
 local TICK_MS = 16
 
-local FILE = "IcarusVanillaPlus_menu.txt"
-local FILE_TEXT = "# The key that opens the menu of the Icarus Vanilla+ mods: F1-F12 or a letter.\n"
+local FILE = "IcarusFieldKit_menu.txt"
+local OLD_FILE = "IcarusVanillaPlus_menu.txt"   -- its name before; mods from then still read it, so it stays
+local FILE_TEXT = "# The key that opens the menu of the Icarus Field Kit mods: F1-F12 or a letter.\n"
     .. "# Pick one the game doesn't use. F10 opens the console of UE4SS. Restart the game after a change.\n"
     .. "KEY = F2\n"
 
@@ -51,18 +53,29 @@ function Menu.setWindow(isOpen)
     if text ~= windowTold then windowTold = text; set("IcarusVanillaPlus.window", text) end
 end
 
+local function read(path)
+    local file = io.open(path, "rb")
+    if not file then return nil end
+    local text = file:read("a")
+    file:close()
+    return text
+end
+
 -- The key is the same for all mods, so it is kept in one file in ue4ss\Mods.
 -- Returns the key's name; the file is made if it isn't there.
 function Menu.readKey(folder)
-    local path = (folder:match("^(.*[/\\])[^/\\]+$") or "") .. FILE
-    local file = io.open(path, "rb")
-    if not file then
-        file = io.open(path, "wb")
-        if file then file:write(FILE_TEXT); file:close() end
-        return "F2"
+    local mods = folder:match("^(.*[/\\])[^/\\]+$") or ""
+    local path = mods .. FILE
+    local text = read(path)
+    if not text then
+        text = FILE_TEXT
+        for line in (read(mods .. OLD_FILE) or ""):gmatch("[^\r\n]+") do
+            local key = line:match("^%s*KEY%s*=%s*(%w+)")
+            if key then text = FILE_TEXT:gsub("KEY = F2", "KEY = " .. key); break end
+        end
+        local file = io.open(path, "wb")
+        if file then file:write(text); file:close() end
     end
-    local text = file:read("a")
-    file:close()
     for line in text:gmatch("[^\r\n]+") do
         local key = line:match("^%s*KEY%s*=%s*(%w+)")
         if key then
@@ -291,7 +304,7 @@ local function safeTick()
     end
 end
 
--- options: mod, the name after "IcarusVanillaPlus_"; name and icon of its slice, by default those of
+-- options: mod, the name after "IcarusFieldKit_"; name and icon of its slice, by default those of
 -- the first entry; folder, the mod's own folder; log; onKey, optional, returns true when the key was
 -- meant for the mod's own window; and entries, a list of { id, name, icon, choose = function } with
 -- showing = function for what can be shown and hidden. More than one entry makes a second layer.

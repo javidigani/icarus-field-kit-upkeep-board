@@ -45,7 +45,7 @@ local function construct(class, outer)
     count = count + 1
     local cls = StaticFindObject("/Script/UMG." .. class)
     if not valid(cls) then error("missing UMG class " .. class) end
-    return StaticConstructObject(cls, outer, FName("IcarusVanillaPlusMenu_" .. class .. "_" .. count))
+    return StaticConstructObject(cls, outer, FName("IcarusFieldKitMenu_" .. class .. "_" .. count))
 end
 
 local function anchors(slot, x1, y1, x2, y2)

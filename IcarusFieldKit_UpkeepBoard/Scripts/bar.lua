@@ -1,4 +1,4 @@
--- Tells the icon bar of Icarus Vanilla+ (IcarusVanillaPlus_ModBar), if that mod is there, that this
+-- Tells the icon bar of Icarus Field Kit (IcarusFieldKit_ModBar), if that mod is there, that this
 -- mod is running. This mod works the same without the bar.
 
 local Bar = {}
