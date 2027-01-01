@@ -3,7 +3,7 @@
 -- Run from the repository's folder: lua tests/menu_test.lua (Lua 5.4)
 local SCRIPTS, PICTURES = ...
 if not SCRIPTS then
-    local found = io.popen('ls -d IcarusVanillaPlus_*'):read("l")
+    local found = io.popen('ls -d IcarusFieldKit_*'):read("l")
     SCRIPTS, PICTURES = found .. "/Scripts/", found .. "/menu/"
 end
 
@@ -87,7 +87,7 @@ local function mod(name, entries, extra)
         return setmetatable({ class = class }, Widget)
     end
     local options = extra or {}
-    options.mod, options.folder, options.entries = name, os.tmpname() .. "_mods/IcarusVanillaPlus_" .. name, entries
+    options.mod, options.folder, options.entries = name, os.tmpname() .. "_mods/IcarusFieldKit_" .. name, entries
     options.log = function(s) logs[#logs + 1] = name .. ": " .. s end
     local menu = env.require("menu")
     menu.start(options)
@@ -254,13 +254,20 @@ check("it gets the choice", shared["IcarusVanillaPlus_NetworkGraph.menu.pick"], 
 local base = os.tmpname()
 os.remove(base)
 os.execute('mkdir "' .. base .. '"')
-local path = base .. "/IcarusVanillaPlus_menu.txt"
-check("F2 at first", menu.readKey(base .. "/IcarusVanillaPlus_X"), "F2")
+local path = base .. "/IcarusFieldKit_menu.txt"
+check("F2 at first", menu.readKey(base .. "/IcarusFieldKit_X"), "F2")
 check("the file is made", exists(path), true)
-check("and read", menu.readKey(base .. "/IcarusVanillaPlus_X"), "F2")
+check("and read", menu.readKey(base .. "/IcarusFieldKit_X"), "F2")
 local function write(text) local f = assert(io.open(path, "wb")); f:write(text); f:close() end
-write("# KEY = F9\r\n key = x\r\nKEY = g\r\n"); check("another key", menu.readKey(base .. "/IcarusVanillaPlus_X"), "G")
-write("KEY = SPACEBAR\n"); check("not a key", menu.readKey(base .. "/IcarusVanillaPlus_X"), "F2")
+write("# KEY = F9\r\n key = x\r\nKEY = g\r\n"); check("another key", menu.readKey(base .. "/IcarusFieldKit_X"), "G")
+write("KEY = SPACEBAR\n"); check("not a key", menu.readKey(base .. "/IcarusFieldKit_X"), "F2")
+os.remove(path)
+-- The file's name from before the mods were renamed. It stays for older versions of the mods.
+local oldPath = base .. "/IcarusVanillaPlus_menu.txt"
+local f = assert(io.open(oldPath, "wb")); f:write("# KEY = F9\nKEY = G\n"); f:close()
+check("the key from before", menu.readKey(base .. "/IcarusFieldKit_X"), "G")
+os.remove(oldPath)
+check("is kept", menu.readKey(base .. "/IcarusFieldKit_X"), "G")
 os.remove(path)
 os.remove(base)
 io.write("menu: ok, " .. checks .. " checks passed\n")

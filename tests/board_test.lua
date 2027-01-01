@@ -1,8 +1,8 @@
 -- Runs the board and its settings window against a small stand-in for the game. It can't prove
 -- anything about the real game. Run it with: python tests/run_board.py
 local MODS, SLOW = ...      -- the folder that holds the mod; true: the game's own actor list fails
-local SETTINGS = MODS .. "IcarusVanillaPlus_UpkeepBoard_settings.txt"
-package.path = MODS .. "IcarusVanillaPlus_UpkeepBoard/Scripts/?.lua"
+local SETTINGS = MODS .. "IcarusFieldKit_UpkeepBoard_settings.txt"
+package.path = MODS .. "IcarusFieldKit_UpkeepBoard/Scripts/?.lua"
 
 local function check(what, got, want)
     if got ~= want then error(what .. ": got " .. tostring(got) .. ", wanted " .. tostring(want), 2) end

@@ -28,8 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      MOD: IcarusVanillaPlus_UpkeepBoard
-      NAME: Icarus Vanilla+ Upkeep Board
+      MOD: IcarusFieldKit_UpkeepBoard
+      NAME: Icarus Field Kit Upkeep Board
       VERSION: ${{ inputs.version }}
       TEST: ${{ inputs.test }}
       GH_TOKEN: ${{ github.token }}
