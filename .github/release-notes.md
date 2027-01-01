@@ -14,4 +14,4 @@ Install it on your own PC. A dedicated server needs nothing installed. The [READ
 
 ## Status
 
-Version 1.2.0 was tried in the game by a player who hosts. These two fixes have not run in the game yet, and dedicated servers are not confirmed.
+Version 1.2.0 was tried in the game by a player who hosts. Dedicated servers are not confirmed.
