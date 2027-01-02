@@ -23,24 +23,27 @@ The time until empty is an estimate. It is worked out from the fuel that is left
 
 It only reads game state. It does not change any game file or save data. It works on its own and needs no other mod except UE4SS.
 
-Part of the **Icarus Vanilla+** package: the [Icarus Vanilla+ Mod Manager](https://github.com/javidigani/icarus-vanilla-plus-mod-manager) installs these mods, keeps them up to date and turns each one on or off.
+Part of the **Icarus Field Kit**: the [Icarus Field Kit app](https://github.com/javidigani/icarus-field-kit) installs these mods, keeps them up to date and turns each one on or off.
 
-## Install with the mod manager (easiest)
+## Install with the Icarus Field Kit app (easiest)
 
-The mod manager is the easiest way to install the Vanilla+ mods and turn them on or off. It is a small Windows app, and it can install UE4SS for you too.
+The Icarus Field Kit app is the easiest way to install the Field Kit mods and turn them on or off. It is a small program for Windows, and it can install UE4SS for you too.
 
-1. Download the `IcarusVanillaPlus` zip from the manager's [releases page](https://github.com/javidigani/icarus-vanilla-plus-mod-manager/releases), extract it anywhere, and open `Icarus Vanilla+ Mod Manager.exe`. Windows may warn about an unknown publisher, because the app isn't signed. To open it anyway, choose **More info**, then **Run anyway**.
-2. Confirm the Icarus folder it finds, or choose the folder yourself.
-3. Close Icarus. If the manager offers to install UE4SS, do that first. Then turn on **Upkeep Board** with its switch. The first time, that also installs it.
+1. Download [IcarusFieldKit-Setup.exe](https://github.com/javidigani/icarus-field-kit/releases/latest/download/IcarusFieldKit-Setup.exe) and run it. Windows may warn about an unknown publisher, because the app isn't signed. To run it anyway, choose **More info**, then **Run anyway**.
+2. Open **Icarus Field Kit** from the Start menu.
+3. Confirm the Icarus folder it finds, or choose the folder yourself.
+4. Close Icarus. If the app offers to install UE4SS, do that first. Then turn on **Upkeep Board** with its switch. The first time, that also installs it.
 
-If you only want this one mod, you can install it without the manager, with an AI agent or by hand:
+If you'd rather not install the app, its [releases page](https://github.com/javidigani/icarus-field-kit/releases/latest) also has a zip with the same program. Extract it into a folder of its own and open `Icarus Field Kit.exe`.
+
+If you only want this one mod, you can install it without the app, with an AI agent or by hand:
 
 ## Install with an AI agent
 
 If you use an AI coding agent that can work with files on your PC (for example Claude Code), paste this prompt into it:
 
 ```text
-Install the Icarus upkeep board mod from https://github.com/javidigani/icarus-vanilla-plus-upkeep-board
+Install the Icarus upkeep board mod from https://github.com/javidigani/icarus-field-kit-upkeep-board
 on this Windows PC, following the "Manual install" steps in its README.
 
 1. Find my Icarus install through Steam (check every Steam library folder listed in
@@ -50,12 +53,13 @@ on this Windows PC, following the "Manual install" steps in its README.
    stable UE4SS v4.0.0 zip (UE4SS_v4.0.0.zip, not the zDEV one) from
    https://github.com/UE4SS-RE/RE-UE4SS/releases and extract dwmapi.dll and the ue4ss
    folder into Win64.
-3. Copy the IcarusVanillaPlus_UpkeepBoard folder from the repository into Win64\ue4ss\Mods\, keeping
+3. Copy the IcarusFieldKit_UpkeepBoard folder from the repository into Win64\ue4ss\Mods\, keeping
    its enabled.txt file. If the mod is already installed, copy over it and don't delete
    anything: a Scripts\config.lua inside it holds my settings. Keep
-   IcarusVanillaPlus_UpkeepBoard_settings.txt in Mods too.
-   If there is a folder called IcarusUpkeepBoard, the mod's earlier name, rename it to
-   IcarusVanillaPlus_UpkeepBoard before copying, and remove its line from Mods\mods.txt if it has one.
+   IcarusFieldKit_UpkeepBoard_settings.txt in Mods too.
+   If there is a folder called IcarusVanillaPlus_UpkeepBoard
+   or IcarusUpkeepBoard, the mod's earlier names, rename it to
+   IcarusFieldKit_UpkeepBoard before copying, and remove its line from Mods\mods.txt if it has one.
 4. Apart from that, only add new files. Don't change, move or delete any existing game
    file, and don't touch my save data.
 5. Before each step, tell me what you will download or copy and where, and wait for my OK.
@@ -73,20 +77,20 @@ You only copy UE4SS and this mod folder into the game's `Win64` folder by hand.
 2. Extract `dwmapi.dll` and the `ue4ss` folder into
    `<Steam library>\steamapps\common\Icarus\Icarus\Binaries\Win64`.
    These are new files; no existing game file is changed. Skip steps 1 and 2 if you already have UE4SS.
-3. Copy the `IcarusVanillaPlus_UpkeepBoard` folder from this repository into
-   `...\Win64\ue4ss\Mods\`, so you end up with `...\Win64\ue4ss\Mods\IcarusVanillaPlus_UpkeepBoard\Scripts\main.lua`.
+3. Copy the `IcarusFieldKit_UpkeepBoard` folder from this repository into
+   `...\Win64\ue4ss\Mods\`, so you end up with `...\Win64\ue4ss\Mods\IcarusFieldKit_UpkeepBoard\Scripts\main.lua`.
    The `enabled.txt` file inside it turns the mod on.
 4. Start Icarus, load into a prospect and press F2. In the menu, choose **Nearby upkeep**. The board appears on the right side of the screen.
 
 ### Updating
 
-The mod manager updates the mod for you. If you installed it without the manager:
+The app updates the mod for you. If you installed it without the app:
 
-Close Icarus and replace the mod's folder with the new one. Your settings are kept beside it, in `ue4ss\Mods\IcarusVanillaPlus_UpkeepBoard_settings.txt`.
+Close Icarus and replace the mod's folder with the new one. Your settings are kept beside it, in `ue4ss\Mods\IcarusFieldKit_UpkeepBoard_settings.txt`.
 
 Earlier versions kept them in `Scripts\config.lua`. If the old folder still has that file, copy the new folder over the old one instead of deleting it first. The mod takes your settings over the next time the game starts.
 
-The folder was called `IcarusUpkeepBoard` before. If you have that one, close Icarus, rename it to `IcarusVanillaPlus_UpkeepBoard`, and copy the new folder over it. If `ue4ss\Mods\mods.txt` has a line for `IcarusUpkeepBoard`, delete that line. Files in `ue4ss\Mods` that start with `IcarusUpkeepBoard_` are renamed by the mod. If both folders are there and turned on, only the old one runs.
+The folder was called `IcarusVanillaPlus_UpkeepBoard` before, and `IcarusUpkeepBoard` before that. If you have one of those, close Icarus, rename it to `IcarusFieldKit_UpkeepBoard`, and copy the new folder over it. If `ue4ss\Mods\mods.txt` has a line for the earlier name, delete that line. The mod renames its files in `ue4ss\Mods` that start with the earlier name. If both folders are there and turned on, only the old one runs.
 
 ## Controls
 
@@ -98,9 +102,9 @@ The folder was called `IcarusUpkeepBoard` before. If you have that one, close Ic
 | 0 | Next range in the settings window |
 | Mouse | Drag the durability limit in the settings window |
 
-F2 opens one round menu for all Vanilla+ mods. Point at **Nearby upkeep** and two smaller slices slide out: **Show** or **Hide** for the board, and **Settings**. A click on **Nearby upkeep** itself also shows or hides the board. If this is your only Vanilla+ mod in the menu, the two options are the big slices. F2 or Esc closes the menu without a choice.
+F2 opens one round menu for all Field Kit mods. Point at **Nearby upkeep** and two smaller slices slide out: **Show** or **Hide** for the board, and **Settings**. A click on **Nearby upkeep** itself also shows or hides the board. If this is your only Field Kit mod in the menu, the two options are the big slices. F2 or Esc closes the menu without a choice.
 
-The key is the same for all Vanilla+ mods. To use another one, change `KEY` in `ue4ss\Mods\IcarusVanillaPlus_menu.txt` and restart the game. The file appears after the first start. Pick a key the game doesn't use: F3, for example, is its Take Screenshot key.
+The key is the same for all Field Kit mods. To use another one, change `KEY` in `ue4ss\Mods\IcarusFieldKit_menu.txt` and restart the game. The file appears after the first start. Pick a key the game doesn't use: F3, for example, is its Take Screenshot key.
 
 To look after a small base without starting the game, download [docs/simulation.html](docs/simulation.html) and open it in a browser.
 
@@ -110,7 +114,7 @@ The board stays on until you hide it, also after loading into another prospect. 
 
 In the game, **Settings** in the menu opens a window with a checkbox for each group, a slider for the durability limit, and the range. A change shows on the board at once and is remembered.
 
-For the other settings, edit `ue4ss\Mods\IcarusVanillaPlus_UpkeepBoard_settings.txt` and restart the game. The file appears after the first start. Delete it to go back to the defaults.
+For the other settings, edit `ue4ss\Mods\IcarusFieldKit_UpkeepBoard_settings.txt` and restart the game. The file appears after the first start. Delete it to go back to the defaults.
 
 | Setting | What it does |
 | --- | --- |
@@ -126,17 +130,17 @@ Lines for `TROUGHS`, `CROPS` and `EMPTY_PLOTS` from earlier versions no longer d
 
 ## Uninstall
 
-Delete the `IcarusVanillaPlus_UpkeepBoard` folder, and `IcarusVanillaPlus_UpkeepBoard_settings.txt` beside it. If you remove all Vanilla+ mods, delete `IcarusVanillaPlus_menu.txt` there too. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`.
+Delete the `IcarusFieldKit_UpkeepBoard` folder, and `IcarusFieldKit_UpkeepBoard_settings.txt` beside it. If you remove all Field Kit mods, delete `IcarusFieldKit_menu.txt` and, if it is there, `IcarusVanillaPlus_menu.txt` too. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`.
 
 ## Troubleshooting
 
-Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_UpkeepBoard]`.
+Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusFieldKit_UpkeepBoard]`.
 
 - **"loaded, press F2 to show or hide the board"** means the mod started.
 - **"first BP_..."** shows the raw values read from the first object of each type.
 - **"slowest step so far"** says how long the board took in one go. A big base is read in several steps.
 - **"burns ... units a second, expected ..."** compares the real fuel use with the one in the game's tables.
-- **"can't use KEY = ..."** means the key in `IcarusVanillaPlus_menu.txt` isn't one UE4SS knows. The menu then opens with F2.
+- **"can't use KEY = ..."** means the key in `IcarusFieldKit_menu.txt` isn't one UE4SS knows. The menu then opens with F2.
 - **"can't use ..."** names a setting with a value that doesn't fit. The board uses the default for it.
 - **"could not be read"** on the board itself means the game has not sent that value to your PC, so the mod can't tell whether the thing needs attention.
 
@@ -145,14 +149,14 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | Path | What it does |
 | --- | --- |
 | `Scripts/main.lua` | Entry point: default settings, menu entry and refresh timer |
-| `Scripts/renamed.lua` | Keeps the mod from running twice while a copy under its earlier name is still turned on |
-| `Scripts/bar.lua` | Tells the optional Icarus Vanilla+ icon bar that this mod is running |
-| `Scripts/menu.lua`, `Scripts/wheel.lua` | The menu, the same in every Vanilla+ mod that has something to show |
+| `Scripts/renamed.lua` | Keeps the mod from running twice while a copy under an earlier name is still turned on |
+| `Scripts/bar.lua` | Tells the optional Icarus Field Kit icon bar that this mod is running |
+| `Scripts/menu.lua`, `Scripts/wheel.lua` | The menu, the same in every Field Kit mod that has something to show |
 | `Scripts/fonts.lua` | Finds the game's own fonts |
 | `menu/` | The pictures of the menu |
-| `IcarusVanillaPlus_menu.txt` | In `ue4ss\Mods`: the key that opens the menu |
+| `IcarusFieldKit_menu.txt` | In `ue4ss\Mods`: the key that opens the menu |
 | `Scripts/options.lua` | Reads your settings, and writes the file at the first start |
-| `IcarusVanillaPlus_UpkeepBoard_settings.txt` | In `ue4ss\Mods`: your settings |
+| `IcarusFieldKit_UpkeepBoard_settings.txt` | In `ue4ss\Mods`: your settings |
 | `Scripts/scan.lua` | Reads tames, machines and placed things |
 | `Scripts/data.lua` | Names, fuel values and connections from the game's own tables |
 | `Scripts/rules.lua` | Decides what needs attention and sorts the list |
