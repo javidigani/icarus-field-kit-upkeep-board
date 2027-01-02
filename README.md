@@ -11,7 +11,7 @@ A base upkeep mod for the Steam game **Icarus** that lists nearby hungry animals
 - **Water pumps, reservoirs and tanks:** stopped, or low on water.
 - **Other machines that need electricity or water:** no cable or pipe, no power or water, or switched off. Low battery racks are here too.
 - **Fuel:** the level and the estimated time until empty, for everything that is burning fuel, from generators to campfires.
-- **Durability:** everything placed that is below 100%. Walls, floors and other building pieces share one line for each map cell, so they don't fill the list.
+- **Durability:** everything placed that is below a limit you choose. It starts at 100%, so everything that has lost any shows. Walls, floors and other building pieces share one line for each map cell, so they don't fill the list.
 - Each of these has its own checkbox in the game.
 - Hides itself while a menu is open.
 - **Range:** 100 m around you, 500 m, or the whole map. It starts at 100 m.
@@ -100,6 +100,7 @@ The folder was called `IcarusVanillaPlus_UpkeepBoard` before, and `IcarusUpkeepB
 | Esc, F2 | Close the settings window |
 | 1 to 9 | Turn a row on or off in the settings window |
 | 0 | Next range in the settings window |
+| Mouse | Drag the durability limit in the settings window |
 
 F2 opens one round menu for all Field Kit mods. Point at **Nearby upkeep** and two smaller slices slide out: **Show** or **Hide** for the board, and **Settings**. A click on **Nearby upkeep** itself also shows or hides the board. If this is your only Field Kit mod in the menu, the two options are the big slices. F2 or Esc closes the menu without a choice.
 
@@ -111,7 +112,7 @@ The board stays on until you hide it, also after loading into another prospect. 
 
 ### Settings
 
-In the game, **Settings** in the menu opens a window with a checkbox for each group, and the range. A change shows on the board at once and is remembered.
+In the game, **Settings** in the menu opens a window with a checkbox for each group, a slider for the durability limit, and the range. A change shows on the board at once and is remembered.
 
 For the other settings, edit `ue4ss\Mods\IcarusFieldKit_UpkeepBoard_settings.txt` and restart the game. The file appears after the first start. Delete it to go back to the defaults.
 
@@ -120,6 +121,7 @@ For the other settings, edit `ue4ss\Mods\IcarusFieldKit_UpkeepBoard_settings.txt
 | `ENABLED` | Turns the whole mod on or off |
 | `RADIUS_M` | How far from you things are checked, in metres. The settings window offers 100, 500 and the whole map, which is 0 here |
 | `TAMES`, `GENERATORS`, `NATURE`, `DRILLS`, `WATER`, `MACHINES`, `FUEL`, `DAMAGE`, `BUILDINGS` | Turns each group on or off, the same as in the game |
+| `DURABILITY` | The durability limit in percent, from 5 to 100. Placed things and building pieces only show below it |
 | `LOW`, `CRITICAL` | The percentages at which food, water, fuel and durability show in amber or red. Fuel for less than 15 minutes is also amber, and for less than 5 minutes red |
 | `MAX_ROWS` | The longest list shown |
 | `DEBUG` | Logs the first object of each type, for troubleshooting |

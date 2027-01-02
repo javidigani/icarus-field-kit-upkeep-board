@@ -20,8 +20,9 @@ local OPTIONS = {
     { "WATER", true, "Check water pumps, borers, reservoirs, wells and tanks" },
     { "MACHINES", true, "Check all other machines that need electricity or water" },
     { "FUEL", true, "Show the fuel level and the estimated time until empty of everything that burns fuel" },
-    { "DAMAGE", true, "Show placed things below 100% durability" },
-    { "BUILDINGS", true, "Show building pieces below 100% durability, as one row for each map cell" },
+    { "DAMAGE", true, "Show placed things below the durability limit" },
+    { "BUILDINGS", true, "Show building pieces below the durability limit, as one row for each map cell" },
+    { "DURABILITY", 100, "The durability limit in percent, 5 to 100. At 100 everything that has lost any shows" },
     { "LOW", 35, "Food, fuel, durability and so on show in amber at or below this percentage" },
     { "CRITICAL", 15, "And in red at or below this percentage" },
     { "MAX_ROWS", 12, "Longest list shown; the rest is counted as \"+N more\"" },
@@ -41,6 +42,8 @@ local oldConfig = folder .. "/Scripts/config.lua"
 local found, old = pcall(dofile, oldConfig)
 local cfg, saved = Options.load(folder, OPTIONS, found and type(old) == "table" and old or nil)
 if found and saved and os.rename(oldConfig, folder .. "/Scripts/config-old.lua") then log("settings taken over from config.lua") end
+
+cfg.DURABILITY = math.max(5, math.min(100, cfg.DURABILITY))
 
 if not cfg.ENABLED then
     log("turned off in the settings")
@@ -155,7 +158,9 @@ end)
 Window.get = function(name) return cfg[name] end
 Window.set = function(name, value)
     cfg[name] = value
-    refreshedAt, job, buildingsAt = nil, nil, nil        -- show the difference at once
+    refreshedAt = nil        -- show the difference at once
+    -- A new durability limit only hides or shows what has been read already.
+    if name ~= "DURABILITY" then job, buildingsAt = nil, nil end
     log(name .. " = " .. tostring(cfg[name]))
     Options.save(name, cfg[name])
 end

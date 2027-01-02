@@ -10,8 +10,8 @@ Install it on your own PC. A dedicated server needs nothing installed. The [READ
 
 ## Changes
 
-- Icarus Vanilla+ is now called **Icarus Field Kit**, and the mod's folder is called `IcarusFieldKit_UpkeepBoard`. Your settings move to the new name by themselves. Nothing else has changed.
+- New: a **durability limit** in the settings window. Drag the slider, and the board only shows placed things and building pieces below that percentage. It starts at 100%, as before.
 
 ## Status
 
-Version 1.2.0 was tried in the game by a player who hosts. Dedicated servers are not confirmed.
+Dedicated servers are not confirmed.
